@@ -20,8 +20,6 @@ class OpinfoArchiveSkill extends StatelessWidget {
     final elite = operator.phases.length - 1;
     final maxLv = (operator.phases[elite]["maxLevel"] as int).toDouble();
 
-    // TODO: maybe hold tap on elite, skill and mod to show cost material
-    // do a tip show to say this ||
     return ProviderScope(
       overrides: [
         operatorContextProvider.overrideWithBuild(

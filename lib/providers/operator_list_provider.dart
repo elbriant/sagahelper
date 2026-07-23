@@ -51,9 +51,6 @@ List<Operator> parseOperators(List<List<String>> input) {
   return opsLists;
 }
 
-// TODO: maybe add real release date sorting with
-// https://github.com/ArknightsAssets/releasever/blob/master/releasever.json
-
 final operatorListProvider = FutureProvider<List<Operator>>(
   (ref) async {
     // we do this because we dont wanna depend on all the cache, just the ones related to operator data

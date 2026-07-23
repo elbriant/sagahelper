@@ -30,6 +30,7 @@ void main() async {
   }
 
   //Initialize Logging
+  // i have never known how to check the logs btw
   if (!kIsWeb && Platform.isAndroid) {
     await FlutterLogs.initLogs(
       logLevelsEnabled: [LogLevel.INFO, LogLevel.WARNING, LogLevel.ERROR, LogLevel.SEVERE],

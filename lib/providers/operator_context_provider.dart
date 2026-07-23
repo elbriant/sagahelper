@@ -8,9 +8,6 @@ final operatorContextProvider =
   OperatorContextNotifier.new,
 );
 
-// TODO: may create a future provider based on op info to get color Theme original
-// based on image
-
 class OperatorContextNotifier extends Notifier<OperatorContext> {
   @override
   OperatorContext build() {

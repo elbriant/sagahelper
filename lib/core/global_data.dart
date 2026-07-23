@@ -3,6 +3,23 @@ import 'package:sagahelper/providers/server_provider.dart';
 
 /// todo list
 /// TODO: feature: show "new" badge on current version added operators
+/// TODO: Operator cards can be wide (showing e2 art prob and some information in the sides) shoutout priconne tool
+/// TODO: material upgrades
+/// TODO: story reader lite
+/// TODO: stage viewer
+/// TODO: IS Item viewer
+/// TODO: Enemy/entity viewer
+/// TODO: account viewing with arkprts
+/// TODO: penguin stats?
+/// TODO: Material calculator (op upgrade??)
+/// TODO: add brand logo to the skins viewer IN THE BACKGROUND
+///
+///
+// TODO: maybe add real release date sorting with
+// https://github.com/ArknightsAssets/releasever/blob/master/releasever.json
+
+// TODO: maybe hold tap on elite, skill and mod to show cost material
+// do a tip show to say this ||
 
 /// bug list
 /// TODO: main cn server (¿¿??) (maybe home screen)
@@ -79,7 +96,6 @@ const String kSubProfessionIconRepo =
     'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/ui/subprofessionicon';
 const String kSkinBrandLogoRepo =
     'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/ui/brandimage';
-// TODO: add brand logo to the skins viewer
 
 // Voice Assets from sagapi-audio repo
 const String kVoiceRepo = 'https://github.com/elbriant/sagapi-audio/raw/refs/heads/audio/audio';

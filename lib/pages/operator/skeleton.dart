@@ -82,10 +82,8 @@ class OperatorInfo extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final translucent =
-        ref.watch(configProvider.select((p) => p.useTranslucentUi));
-    final operatorThemeAsync =
-        ref.watch(operatorColorThemeProvider(operator.id));
+    final translucent = ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final operatorThemeAsync = ref.watch(operatorColorThemeProvider(operator.id));
 
     List<Tab> tabs = <Tab>[
       const Tab(text: 'Archive', icon: Icon(Icons.file_present)),
@@ -131,8 +129,7 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final translucent =
-        ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final translucent = ref.watch(configProvider.select((p) => p.useTranslucentUi));
 
     return Scaffold(
       extendBody: true,
@@ -197,9 +194,7 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
                                   ),
                                 ],
                                 border: Border.all(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onPrimaryContainer,
+                                  color: Theme.of(context).colorScheme.onPrimaryContainer,
                                   width: 4.0,
                                   style: BorderStyle.solid,
                                 ),
@@ -364,7 +359,10 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
                 children: [
                   Container(
                     margin: const EdgeInsets.only(
-                        bottom: 8.0, left: 28.0, top: 8.0),
+                      bottom: 8.0,
+                      left: 28.0,
+                      top: 8.0,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black,
                       borderRadius: BorderRadius.circular(8.0),
@@ -374,7 +372,9 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
                   ),
                   Container(
                     margin: const EdgeInsets.symmetric(
-                        vertical: 8.0, horizontal: 28.0),
+                      vertical: 8.0,
+                      horizontal: 28.0,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black,
                       borderRadius: BorderRadius.circular(8.0),
@@ -390,8 +390,7 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
       ),
       bottomNavigationBar: ShimmerLoadingMask(
         child: Container(
-          padding:
-              EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
           width: MediaQuery.sizeOf(context).width,
           height: 128,
           decoration: const BoxDecoration(

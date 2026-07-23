@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -5,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:sagahelper/components/home/home_title.dart';
-import 'package:sagahelper/models/announcement.dart';
-import 'package:sagahelper/providers/announcement_provider.dart';
+import 'package:sagahelper/models/bulletin.dart';
+import 'package:sagahelper/providers/bulletin_provider.dart';
 import 'package:sagahelper/utils/misc.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -17,17 +18,17 @@ class HomeAnnouncements extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final announcementsAsync = ref.watch(announcementProvider);
+    final bulletinAsync = ref.watch(bulletinProvider);
 
-    return announcementsAsync.when(
+    return bulletinAsync.when(
       loading: () => const _AnnouncementsLoading(),
       error: (_, __) => const SizedBox.shrink(),
       data: (meta) {
         if (meta == null) return const SizedBox.shrink();
 
-        final announcements = meta.filteredAnnouncements;
+        final bulletins = meta.filteredList;
 
-        if (announcements.isEmpty) return const SizedBox.shrink();
+        if (bulletins.isEmpty) return const SizedBox.shrink();
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -35,26 +36,31 @@ class HomeAnnouncements extends ConsumerWidget {
           children: [
             const HomeTitle(label: 'News'),
             const SizedBox(height: 8.0),
-            ...announcements.map((a) {
-              if (a.isImageOnly && a.extractedImageUrl != null) {
+            ...bulletins.map((b) {
+              final hasWebLink =
+                  b.jumpLink.isNotEmpty && b.isJumpLinkWeb;
+
+              if (b.hasBannerImage) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8.0),
-                  child: _ImageAnnouncementCard(
-                    announcement: a,
-                    imageUrl: a.extractedImageUrl!,
-                    onTap: () => _openImageViewer(
-                      context,
-                      a.extractedImageUrl!,
-                      a.title,
-                    ),
+                  child: _ImageBulletinCard(
+                    bulletin: b,
+                    imageUrl: b.bannerImageUrl,
+                    onTap: hasWebLink
+                        ? () => _openLink(context, b.jumpLink, b.title)
+                        : () => _openImageViewer(
+                            context,
+                            b.bannerImageUrl,
+                            b.title,
+                          ),
                   ),
                 );
               }
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8.0),
-                child: _ContentAnnouncementCard(
-                  announcement: a,
-                  onTap: () => _openContent(context, a.webUrl, a.title),
+                child: _ContentBulletinCard(
+                  bulletin: b,
+                  onTap: () => _openContent(context, b),
                 ),
               );
             }),
@@ -73,7 +79,7 @@ class HomeAnnouncements extends ConsumerWidget {
     );
   }
 
-  void _openContent(BuildContext context, String url, String title) {
+  void _openLink(BuildContext context, String url, String title) {
     if (_canUseWebView) {
       Navigator.of(context).push(
         MaterialPageRoute(
@@ -83,6 +89,33 @@ class HomeAnnouncements extends ConsumerWidget {
       );
     } else {
       openUrl(url);
+    }
+  }
+
+  void _openContent(BuildContext context, Bulletin bulletin) {
+    if (bulletin.jumpLink.isNotEmpty && bulletin.isJumpLinkWeb) {
+      _openLink(context, bulletin.jumpLink, bulletin.title);
+    } else if (bulletin.jumpLink.isNotEmpty && _canUseWebView) {
+      _openLink(context, bulletin.jumpLink, bulletin.title);
+    } else if (bulletin.content.isNotEmpty && _canUseWebView) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => _WebViewContentPage(
+            htmlContent: bulletin.content,
+            title: bulletin.title,
+          ),
+        ),
+      );
+    } else if (bulletin.content.isNotEmpty) {
+      final dataUri = Uri.dataFromString(
+        bulletin.content,
+        mimeType: 'text/html',
+        encoding: utf8,
+      );
+      openUrl(dataUri.toString());
+    } else if (bulletin.bannerImageUrl.isNotEmpty) {
+      _openImageViewer(context, bulletin.bannerImageUrl, bulletin.title);
     }
   }
 }
@@ -169,14 +202,70 @@ class _WebViewPageState extends State<_WebViewPage> {
   }
 }
 
-class _ImageAnnouncementCard extends StatelessWidget {
-  const _ImageAnnouncementCard({
-    required this.announcement,
+class _WebViewContentPage extends StatefulWidget {
+  const _WebViewContentPage({required this.htmlContent, required this.title});
+
+  final String htmlContent;
+  final String title;
+
+  @override
+  State<_WebViewContentPage> createState() => _WebViewContentPageState();
+}
+
+class _WebViewContentPageState extends State<_WebViewContentPage> {
+  late final WebViewController _controller;
+  bool _isLoading = true;
+  double _progress = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageStarted: (_) {
+            if (mounted) setState(() => _isLoading = true);
+          },
+          onProgress: (progress) {
+            if (mounted) setState(() => _progress = progress / 100);
+          },
+          onPageFinished: (_) {
+            if (mounted) setState(() => _isLoading = false);
+          },
+        ),
+      )
+      ..loadHtmlString(widget.htmlContent);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        bottom: _isLoading
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(2),
+                child: LinearProgressIndicator(
+                  value: _progress,
+                  backgroundColor: Colors.transparent,
+                ),
+              )
+            : null,
+      ),
+      body: WebViewWidget(controller: _controller),
+    );
+  }
+}
+
+class _ImageBulletinCard extends StatelessWidget {
+  const _ImageBulletinCard({
+    required this.bulletin,
     required this.imageUrl,
     required this.onTap,
   });
 
-  final Announcement announcement;
+  final Bulletin bulletin;
   final String imageUrl;
   final VoidCallback onTap;
 
@@ -199,36 +288,45 @@ class _ImageAnnouncementCard extends StatelessWidget {
                 width: double.maxFinite,
                 errorBuilder: (_, __, ___) => Container(
                   height: 160,
-                  color:
-                      Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest
+                      .withValues(alpha: 0.5),
                   child: Center(
                     child: Icon(
                       Icons.image_not_supported_outlined,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.4),
                     ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        announcement.title,
+                        bulletin.title,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     Icon(
                       Icons.open_in_new_rounded,
                       size: 14,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.5),
                     ),
                   ],
                 ),
@@ -241,25 +339,14 @@ class _ImageAnnouncementCard extends StatelessWidget {
   }
 }
 
-class _ContentAnnouncementCard extends StatelessWidget {
-  const _ContentAnnouncementCard({
-    required this.announcement,
+class _ContentBulletinCard extends StatelessWidget {
+  const _ContentBulletinCard({
+    required this.bulletin,
     required this.onTap,
   });
 
-  final Announcement announcement;
+  final Bulletin bulletin;
   final VoidCallback onTap;
-
-  Color _getGroupColor() {
-    switch (announcement.group) {
-      case 'ACTIVITY':
-        return const Color(0xFF7E57C2);
-      case 'SYSTEM':
-        return const Color(0xFF42A5F5);
-      default:
-        return const Color(0xFF78909C);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -278,7 +365,7 @@ class _ContentAnnouncementCard extends StatelessWidget {
                   width: 4,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: _getGroupColor(),
+                    color: bulletin.groupColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -289,7 +376,7 @@ class _ContentAnnouncementCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        announcement.title,
+                        bulletin.title,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
@@ -300,20 +387,27 @@ class _ContentAnnouncementCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        announcement.group,
+                        bulletin.groupLabel,
                         style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.5),
                           fontSize: 11,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 14,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                ),
+                if (bulletin.jumpLink.isNotEmpty || bulletin.content.isNotEmpty)
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.4),
+                  ),
               ],
             ),
           ),
@@ -342,7 +436,10 @@ class _AnnouncementsLoading extends StatelessWidget {
               width: double.maxFinite,
               height: 160,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                color: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest
+                    .withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
