@@ -26,6 +26,9 @@ Before reporting a new issue, take a look at the already opened issues.
 - Offline mode
 - More tools
 
+### Credits
+- Theme palette inspiration: tachoymi.
+
 ### License
 SagaHelper is licensed under the Apache License 2.0.
 

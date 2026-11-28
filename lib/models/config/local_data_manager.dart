@@ -10,28 +10,20 @@ enum CacheType {
   /// anything apparently
   images('images'),
 
-  /// base skill, the one that affects the riic
   baseSkill('baseicon'),
 
-  /// module icon
   moduleIcon('modicon'),
 
-  /// module art
   moduleArt('modart'),
 
-  /// operator (or entity) skill icon
   skillIcon('skillicon'),
 
-  /// operator (or entity) full art
   operatorArt('opart'),
 
-  /// operator (or entity) art avatar
   operatorAvatar('opicon'),
 
-  /// operator faction logo
   operatorLogo('logo'),
 
-  /// not specified
   other('other');
 
   final String folderLabel;
@@ -39,21 +31,17 @@ enum CacheType {
 }
 
 class LocalDataManager {
-  /// local [Directory] of the app
   static late final Directory local;
 
-  /// cache [Directory] to save cache media
   static late final Directory cache;
 
-  /// download [Directory] (of Android) to save
-  /// file into the download folder
   static late final Directory download;
 
   static Future<void> init() async {
     if (kIsWeb) {
       // Web: no filesystem. Inert stubs so the `late` fields never throw
       // LateInitializationError; every real IO access is branched out by
-      // kIsWeb/import-conditional code (phases 1 and 2 of web-implementation.md).
+      // kIsWeb/import-conditional code.
       local = Directory('');
       cache = Directory('');
       download = Directory('');
@@ -63,7 +51,6 @@ class LocalDataManager {
     local = await getApplicationDocumentsDirectory();
     cache = await getApplicationCacheDirectory();
 
-    // should modify this to add ios or other systems support
     var dirDownloadExists = await Directory("/storage/emulated/0/Download/").exists();
     download = dirDownloadExists
         ? Directory("/storage/emulated/0/Download/")
@@ -88,16 +75,11 @@ class LocalDataManager {
     return Directory(p.join(local.path, server.folderLabel)).path;
   }
 
-  /// this will be the same for all servers¿?
   /// retrieves File, doesnt guarantees to exist
-  /// if you need exist use [localCacheFileExist]
   static File localCacheFile(String filename, [CacheType? type]) {
     return File(p.join(cache.path, type?.folderLabel ?? CacheType.other.folderLabel, filename));
   }
 
-  /// this will be the same for all servers¿?
-  /// retrieves File, guarantees to exist
-  /// if you dont need exist use [localCacheFile]
   static Future<File> localCacheFileExist(String filename, CacheType? type) async {
     final file = await File(p.join(cache.path, type?.folderLabel ?? 'other', filename)).create(
       recursive: true,
@@ -105,9 +87,6 @@ class LocalDataManager {
     return file;
   }
 
-  /// this will be the same for all servers¿?
-  /// retrieves File, guarantees to exist, sync version of [localCacheFileExist]
-  /// if you dont need exist use [localCacheFile]
   static File localCacheFileExistSync(String filename, CacheType? type) {
     final file = File(p.join(cache.path, type?.folderLabel ?? 'other', filename))
       ..createSync(

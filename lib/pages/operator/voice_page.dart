@@ -108,7 +108,6 @@ class _VoicePageState extends ConsumerState<VoicePage>
         playingIndex = index;
       });
     }
-    // get link using Sagapi-audio repo
     String voicelang = switch (langs[selectedLang]) {
       'jp' => 'voice',
       'en' => 'voice_en',
@@ -162,7 +161,6 @@ class _VoicePageState extends ConsumerState<VoicePage>
     return '${selectedVoicelines}_${lang}_$voiceId.mp3';
   }
 
-  // not proud of this code
   void play(String voiceId, int index) {
     final processingState = playerState?.processingState;
     final playing = playerState?.playing;
@@ -170,16 +168,13 @@ class _VoicePageState extends ConsumerState<VoicePage>
     if (playing == true) {
       if (processingState == ProcessingState.loading ||
           processingState == ProcessingState.buffering) {
-        // is loading something
         if (index != playingIndex) {
           manager.stop();
           managerPlay(voiceId, index);
         }
       } else if (processingState == ProcessingState.completed) {
-        // replay
         managerPlay(voiceId, index);
       } else if (processingState != ProcessingState.completed) {
-        // pause
         if (index != playingIndex) {
           managerPlay(voiceId, index);
         } else {
@@ -188,7 +183,6 @@ class _VoicePageState extends ConsumerState<VoicePage>
       }
     } else {
       if (processingState != ProcessingState.completed) {
-        // paused
         if (index != playingIndex) {
           managerPlay(voiceId, index);
         } else {
@@ -260,9 +254,6 @@ class _VoicePageState extends ConsumerState<VoicePage>
       ),
       body: SingleChildScrollView(
         child: SafeArea(
-          // Fase R8 (responsive-ui.md): la lista de voicelines se acota a 900
-          // en ventanas anchas en vez de estirarse a ancho completo. En
-          // compact el tope no se alcanza ⇒ layout idéntico (paridad P5).
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 900),
@@ -293,7 +284,6 @@ class _VoicePageState extends ConsumerState<VoicePage>
                   ),
                 );
               } else if (index == 1) {
-                // voicelines
                 if (voicelines.length > 1) {
                   return Card.filled(
                     margin: const EdgeInsets.symmetric(

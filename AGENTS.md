@@ -57,6 +57,13 @@ La respuesta se documenta en `AUDIT.md` para no repetir la pregunta.
   inglés.
 - Nunca dejes código comentado ni instrumentación temporal sin una compuerta de compilación
   (`const bool.fromEnvironment`) y una justificación en `AUDIT.md`.
+- **Excepción de prioridad — `lib/core/global_data.dart`**: sus comentarios son notas
+  personales de seguimiento del usuario (backlog, bugs conocidos, ideas). No se editan, no se
+  borran y no se les aplica la política de comentarios. Cualquier auditor debe ignorarlos.
+- **Excepción de personalidad**: comentarios antiguos del usuario claramente informales o
+  humorísticos (autocrítica, bromas, notas personales) pueden conservarse aunque no sean
+  gotchas. No son un hallazgo de auditoría y no se eliminan por estilo. No se añaden nuevos
+  comentarios de este tipo.
 
 ### 2.3 Código para futuros agentes
 

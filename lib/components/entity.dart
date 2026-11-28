@@ -9,25 +9,19 @@ class Entity {
   final String description;
   final String position;
 
-  /// probably always 'TOKEN'
   final String profession;
 
-  /// Probably always 'notchar1'
   final String subprofession;
 
-  /// operator values, if null will deafult to use max values instead
+  /// Null fields fall back to max values when the entity is rendered.
   final int? level;
 
-  /// operator values, if null will deafult to use max values instead
   final int? elite;
 
-  /// operator values, if null will deafult to use max values instead
   final int? potential;
 
-  /// operator values, if null will deafult to use max values instead
   final int? selectedSkill;
 
-  /// operator values, if null will deafult to use max values instead
   final int? selectedSkillLv;
 
   final String rangeId;

@@ -17,7 +17,7 @@ import 'package:sagahelper/providers/favorites_provider.dart';
 
 List<Operator>? computingRelatedOps(List input) {
   List<Operator>? result;
-  List<dynamic>? opGroup; // List<String>
+  List<dynamic>? opGroup;
 
   if (input[4]) {
     for (Map group in (input[3]["infos"] as Map<String, dynamic>).values) {
@@ -81,7 +81,7 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
     _secondaryTabController = TabController(vsync: this, length: _secTabs.length)
       ..addListener(() {
         setState(() {
-          // change tab
+          // Rebuild the tab content when the controller index changes.
         });
       });
 
@@ -118,7 +118,7 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
     return FutureBuilder(
       future: relatedOperatorList,
       builder: (context, snapshot) {
-        if (snapshot.hasError) throw snapshot.error!; //  Error
+        if (snapshot.hasError) throw snapshot.error!;
 
         Widget relatedOperatorHeader = (snapshot.hasData)
             ? SizedBox(

@@ -340,8 +340,8 @@ class AudioDialogBox extends ConsumerWidget {
     }
 
     if (kIsWeb) {
-      // Fase 3: audio vía Blob + <a download>; sin DeviceInfo, permisos ni
-      // notificaciones (no existen en web).
+      // Web has no DeviceInfo, permissions or notifications; save the audio
+      // through a Blob download instead.
       final bool ok = await saveUrlToDownloads(audioUrl!, audioFilename!);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

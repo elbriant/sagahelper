@@ -22,7 +22,6 @@ class RecruitComboContainer extends StatelessWidget {
         .whereType<String>()
         .toList();
 
-    // Build rarity distribution for the pie chart
     final rarityCounts = <int, int>{};
     for (final rop in combo.matches) {
       rarityCounts[rop.op.rarity] = (rarityCounts[rop.op.rarity] ?? 0) + 1;
@@ -41,7 +40,6 @@ class RecruitComboContainer extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Tags header with pie chart
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -52,7 +50,6 @@ class RecruitComboContainer extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Tags
                 Expanded(
                   child: Wrap(
                     spacing: 6,
@@ -80,7 +77,6 @@ class RecruitComboContainer extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                // Pie chart
                 RarityPieChart(
                   rarityCounts: rarityCounts,
                   size: 32,
@@ -88,20 +84,13 @@ class RecruitComboContainer extends StatelessWidget {
               ],
             ),
           ),
-          // Operator grid
           Padding(
             padding: const EdgeInsets.all(8.0),
-            // R11: LayoutBuilder para medir el ancho real de este grid
-            // (patrón R7) y repartir las columnas sobre él.
             child: LayoutBuilder(
               builder: (context, c) => GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: combo.matches.length,
-                // Compact: fixed 4 columns (mobile parity); wider windows scale
-                // with the available width (responsive-ui.md Fase R2; R11 baja
-                // minTile 280 → 130: cards iguales al pool y se evita la
-                // combinación de 1 sola columna en tablet media).
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: context.isCompact
                       ? 4

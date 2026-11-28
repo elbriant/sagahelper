@@ -14,22 +14,16 @@ enum ConfigKeys {
   /// Can save either [int] or [Enum]
   currentServer('currentServerIndex'),
 
-  /// Save [bool]
   homeHour12Format('homeHour12Format'),
 
-  /// Save [bool]
   homeShowDate('homeShowDate'),
 
-  /// Save [bool]
   homeShowSeconds('homeShowSeconds'),
 
-  /// Save [bool]
   homeCompactMode('homeCompactMode'),
 
-  /// Save [String]
   nickname('nickname'),
 
-  /// Save [int]
   operatorSearchDelegate('operatorSearchDelegate'),
 
   /// Save [int] — columnas explícitas del grid de operators.
@@ -51,7 +45,6 @@ enum ConfigKeys {
   /// Can save either [int] or [Enum]
   operatorSortingType('operatorSortingTypeIndex'),
 
-  /// Save [bool]
   useOperatorSortingReversed('useOperatorSortingReversed'),
 
   /// Save index [int]
@@ -60,40 +53,28 @@ enum ConfigKeys {
   /// Can save either [int] or [Enum]
   themeMode('themeModeIndex'),
 
-  /// Save [bool]
   usePureDarkTheme('usePureDarkTheme'),
 
-  /// Save [bool]
   useTranslucentUi('useTranslucentUi'),
 
-  /// Save [bool]
   useClassicDialogBox('useClassicDialogBox'),
 
-  /// Save [bool]
   opInfoMenuShowAdvanced('opInfo_menuShowAdvanced'),
 
-  /// Save [bool]
   homeNotificationRequestAccepted('home_NotificationRequestAccepted'),
 
-  /// Save [bool]
   checkGamedataUpdatesOnStart('settings_checkGamedataUpdatesOnStart'),
 
-  /// Save [bool]
   checkAppUpdatesOnStart('settings_checkAppUpdatesOnStart'),
 
-  /// Save [bool]
   offlineMode('settings_offlineMode'),
 
-  /// Save [bool]
   favoritePriority('operator_favoritePriority'),
 
-  /// Save [bool]
   showFavoriteBadge('operator_showFavoriteBadge'),
 
-  /// Save [bool]
   useOperatorColorTheme('settings_useOperatorColorTheme'),
 
-  /// Save [bool]
   audioDownloadConfirmation('settings_audioDownloadConfirmation');
 
   final String key;
@@ -257,7 +238,6 @@ class ConfigManager {
     }
   }
 
-  /// Siembra de la migración: los 3 modos con el valor legacy.
   Map<OperatorDisplayMode, int> _seedFromLegacy(int legacy) {
     return {
       for (final OperatorDisplayMode mode in OperatorDisplayMode.values)

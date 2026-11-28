@@ -8,7 +8,6 @@ import 'package:sagahelper/providers/server_provider.dart' show Server;
 
 @immutable
 class PersistentSettings {
-  // Settings related
   final Server currentServer;
   final bool homeHour12Format;
   final bool homeShowDate;
@@ -16,7 +15,6 @@ class PersistentSettings {
   final bool homeCompactMode;
   final String? nickname;
 
-  // Operator page related
   final int operatorSearchDelegate;
 
   /// Columnas explícitas del grid de operators: 0 = Auto (fórmula por
@@ -33,14 +31,12 @@ class PersistentSettings {
   final OperatorSortingType operatorSortingType;
   final bool useOperatorSortingReversed;
 
-  // Ui related
   final CustomTheme customTheme;
   final ThemeMode themeMode;
   final bool usePureDarkTheme;
   final bool useTranslucentUi;
   final bool useClassicDialogBox;
 
-  // optional utils settings
   final bool opInfoMenuShowAdvanced;
   final bool homeNotificationRequestAccepted;
   final bool checkGamedataUpdatesOnStart;
@@ -49,7 +45,6 @@ class PersistentSettings {
   final bool favoritePriority;
   final bool showFavoriteBadge;
 
-  // feature toggles
   final bool useOperatorColorTheme;
   final bool audioDownloadConfirmation;
 

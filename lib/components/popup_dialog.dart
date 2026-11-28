@@ -36,7 +36,7 @@ abstract final class PopupDialog {
     showDialog<void>(
       context: context,
       useSafeArea: useSafeArea,
-      barrierDismissible: barrierDismissible, // user must tap button!
+      barrierDismissible: barrierDismissible,
       builder: (BuildContext context) {
         return AlertDialog(
           icon: icon,
@@ -130,7 +130,6 @@ abstract final class PopupDialog {
           builder: (context, scrollController) {
             return Column(
               children: [
-                // Drag handle
                 Padding(
                   padding: const EdgeInsets.only(top: 12, bottom: 4),
                   child: Container(
@@ -142,7 +141,6 @@ abstract final class PopupDialog {
                     ),
                   ),
                 ),
-                // Header
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   child: Row(
@@ -156,7 +154,6 @@ abstract final class PopupDialog {
                     ],
                   ),
                 ),
-                // Version info
                 if (newVersion != null || currentVersion != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -179,7 +176,6 @@ abstract final class PopupDialog {
                   ),
                 const SizedBox(height: 4),
                 const Divider(height: 1),
-                // Scrollable markdown content
                 Expanded(
                   child: SingleChildScrollView(
                     controller: scrollController,
@@ -188,7 +184,6 @@ abstract final class PopupDialog {
                   ),
                 ),
                 const Divider(height: 1),
-                // Fixed bottom buttons
                 SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -239,7 +234,7 @@ class _EntityViewWidget extends ConsumerWidget {
         (level - 1.0) / (maxLevel - 1),
       )!;
       if (stat == 'baseAttackTime') {
-        //shown value is atk interval, here we calculate the interval with the real ASPD
+        // The shown value is the attack interval; adjust it by the real ASPD.
         value /= lerpDouble(
               datakeyframe[0]['data']['attackSpeed'],
               datakeyframe[1]['data']['attackSpeed'],
@@ -275,7 +270,6 @@ class _EntityViewWidget extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // header
             DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(2),
@@ -323,7 +317,6 @@ class _EntityViewWidget extends ConsumerWidget {
               height: 6.0,
             ),
 
-            // stats
             StyledText(
               text: "<i-sub>Stats changes based on operator's stats</i-sub>",
               textAlign: TextAlign.start,
@@ -380,7 +373,6 @@ class _EntityViewWidget extends ConsumerWidget {
               child: RangeTile.smol(entity.rangeId),
             ),
 
-            // talents if any
             Visibility(
               visible: entity.talents.isNotNull,
               child: Builder(
@@ -552,7 +544,6 @@ class _EntityViewWidget extends ConsumerWidget {
               height: 6.0,
             ),
 
-            // skills if any
             Visibility(
               visible: entity.skills.isNotNull,
               child: Consumer(

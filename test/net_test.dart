@@ -1,4 +1,4 @@
-// Fase R26: tests unitarios del helper de conexión `lib/core/net.dart`
+// Tests unitarios del helper de conexión `lib/core/net.dart`
 // (timeouts + reintentos + errores tipados). Tiempos cortos (50–200 ms) para
 // que el suite sea rápido.
 import 'dart:async';
@@ -155,7 +155,7 @@ void main() {
     });
   });
 
-  group('perfiles Fase R26', () {
+  group('perfiles de red', () {
     test('imágenes: 10 s × 2 reintentos (backoff 0,5 / 1 s)', () {
       expect(kNetImageTimeout, const Duration(seconds: 10));
       expect(kNetImageRetries, 2);

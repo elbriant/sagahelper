@@ -223,12 +223,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
       // i dont really understand ak's backend so im gonna just do my best
       switch ((part["target"] as String)) {
         case 'DISPLAY':
-        // often just adds or overrides trait text
         case 'TRAIT':
-        // same as display but also contains "resKey" value
-        // dunno wtf does "resKey" tho
         case 'TRAIT_DATA_ONLY':
-          // same as display but often just overrides
           if (part["overrideTraitDataBundle"]["candidates"] == null) continue;
           Map candidate =
               (part["overrideTraitDataBundle"]["candidates"] as List).lastWhere((candidate) {
@@ -246,10 +242,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
           continue createWidget;
 
         case 'TALENT':
-        // displays talent changes if attribute ["talentIndex"] is >= 0
         // i dont know exactly what affects ["talentIndex"] == -1
         case 'TALENT_DATA_ONLY':
-          // sames as talent
           if (part["addOrOverrideTalentDataBundle"]["candidates"] == null) continue;
 
           Map candidate =
@@ -258,7 +252,6 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
             return (localPotential ?? minPot) >= thisTalentCandidatePot;
           });
 
-          //range expands
           if (candidate["displayRangeId"] && candidate["rangeId"] != null) {
             result.add(
               RangeTile.smol(candidate["rangeId"]),
@@ -353,7 +346,6 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
 
   void showModStory() async {
     await showModalBottomSheet<void>(
-      // Non-compact (R4): sheets are capped at 720 px and centered.
       constraints: BoxConstraints(
         maxWidth: context.isCompact
             ? MediaQuery.sizeOf(context).width
@@ -426,7 +418,6 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
     setState(() {
       localPotential = pot;
     });
-    // calculateOperatorContextChanges();
   }
 
   @override

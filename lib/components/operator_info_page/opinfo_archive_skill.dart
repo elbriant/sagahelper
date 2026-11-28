@@ -12,9 +12,8 @@ import 'package:sagahelper/models/operator_context.dart';
 import 'package:sagahelper/providers/operator_context_provider.dart';
 import 'package:flutter/material.dart';
 
-/// Sección de la pestaña Combat (Fase R8, responsive-ui.md): título + contenido
-/// + flag de divider, con un peso heurístico de alto usado para repartir las
-/// secciones en 2 columnas en ventanas anchas.
+/// Combat tab section: title, content and divider flag, with a height weight
+/// used to balance sections across columns on wide windows.
 class _CombatSection {
   const _CombatSection(
     this.title,
@@ -26,12 +25,9 @@ class _CombatSection {
   final String title;
   final Widget child;
 
-  /// Estimación de alto relativo (Traits corto → Skills muy alto) para el
-  /// reparto equilibrado de columnas.
+  /// Relative height estimate used to balance columns.
   final double weight;
 
-  /// El árbol original pone Divider tras Trait/Stats/Talents/Skills/Modules y
-  /// no tras RIIC Base Skills (paridad P5: se conserva tal cual en compact).
   final bool dividerAfter;
 }
 
@@ -39,8 +35,6 @@ class OpinfoArchiveSkill extends StatelessWidget {
   const OpinfoArchiveSkill(this.operator, {super.key});
   final Operator operator;
 
-  /// Mismas secciones y mismos divisores que el árbol original
-  /// (Trait | Stats | Talents | Skills? | Modules? | RIIC?).
   List<_CombatSection> _sections() => [
         _CombatSection('Trait', TraitCard(operator: operator), 1),
         _CombatSection('Stats', OperatorStats(operator: operator), 2),
@@ -58,7 +52,6 @@ class OpinfoArchiveSkill extends StatelessWidget {
           ),
       ];
 
-  /// Columna vertical de secciones (stretch, igual que el original).
   static Widget _column(
     List<_CombatSection> sections, {
     bool dropTrailingDivider = false,
@@ -77,9 +70,6 @@ class OpinfoArchiveSkill extends StatelessWidget {
     );
   }
 
-  /// Reparto de secciones en 2 columnas, greedy por peso (R8): va soltando cada
-  /// sección en la columna que pesa menos — deja Skills enfrentado a
-  /// Trait/Stats/Talents según lo que haya visible.
   static List<List<_CombatSection>> _split(List<_CombatSection> sections) {
     final left = <_CombatSection>[];
     final right = <_CombatSection>[];
@@ -104,11 +94,6 @@ class OpinfoArchiveSkill extends StatelessWidget {
     final sections = _sections();
     final double windowW = MediaQuery.sizeOf(context).width;
 
-    // Fase R8 (responsive-ui.md): el contenido deja de estirarse a ancho de
-    // ventana y pasa a grid informativo en tamaños grandes.
-    //   <600      compact → idéntico al original (paridad P5).
-    //   600..1199 → columna única centrada, tope 900.
-    //   >=1200    → 2 columnas equilibradas, tope 1280 (`kWideContentCap`, Fase R22).
     final Widget body;
     if (windowW < 600) {
       body = _column(sections);

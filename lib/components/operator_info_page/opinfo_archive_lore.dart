@@ -50,9 +50,6 @@ class OpinfoArchiveLore extends StatelessWidget {
       );
     }).nullParser();
 
-    // Fase R8 (responsive-ui.md): el File tab deja de estirarse a ancho de
-    // ventana — columna centrada con tope 900 en 600..1199 y 2 columnas con
-    // tope 1280 (`kWideContentCap`, Fase R22) desde 1200. Compact intacto (paridad P5).
     final double windowW = MediaQuery.sizeOf(context).width;
 
     Widget column(List<Widget> children) => Column(
@@ -71,7 +68,6 @@ class OpinfoArchiveLore extends StatelessWidget {
       );
     }
 
-    // 2 columnas: reparto alternado (las cards de lore son unidades similares).
     final left = <Widget>[];
     final right = <Widget>[];
     for (var i = 0; i < items.length; i++) {

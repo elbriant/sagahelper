@@ -65,16 +65,14 @@ class _SettingsSettingsState extends ConsumerState<SettingsSettings> {
           icon: const Icon(Icons.arrow_back),
         ),
       ),
-      // Centered max-width column on wide windows; 0 inset on mobile (P5).
-      // Fase R21: el Builder evalúa el padding DENTRO del body. Solo ahí Scaffold
-      // infla paddingOf.top con la altura de la appbar (scaffold.dart:971-976);
-      // en el contexto de build ese valor es el inset del sistema (0 en web) y el
-      // primer título quedaría bajo la appbar.
+      // Padding must be read inside the body: Scaffold inflates paddingOf.top
+      // with the AppBar height there. In the build context it is only the system
+      // inset, so the first title would sit under the AppBar.
       body: Builder(
         builder: (context) => ListView(
           padding: EdgeInsets.fromLTRB(
             context.centerInsetFor(800),
-            MediaQuery.paddingOf(context).top + 8.0, // Fase R21: bajo la appbar (ya inflada)
+            MediaQuery.paddingOf(context).top + 8.0,
             context.centerInsetFor(800),
             24.0,
           ),

@@ -19,8 +19,6 @@ class BottomNavBar extends ConsumerWidget {
     final translucentUi = ref.watch(configProvider.select((p) => p.useTranslucentUi));
 
     final child = NavigationBar(
-      // Compact keeps the stock 80dp bar (mobile parity); wider windows use a
-      // slimmer floating pill (responsive-ui.md Fase R1).
       height: context.isCompact ? 80.0 : 72.0,
       backgroundColor:
           Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: translucentUi ? 0.5 : 1),
@@ -63,18 +61,12 @@ class BottomNavBar extends ConsumerWidget {
           )
         : child;
 
-    // Mobile (compact): original full-width bar anchored to the bottom edge.
     if (context.isCompact) return bar;
 
-    // Medium/expanded: floating pill — centered, capped at 720dp, rounded and
-    // with a soft shadow, so it never stretches across a desktop window
-    // (responsive-ui.md Fase R1, decision of 2026-10-04).
-    // heightFactor hugs the pill's own height (bar + bottom inset): the
-    // bottomNavigationBar slot gets loose-but-bounded height, and without the
-    // factor Align fills it, making Scaffold believe the bar is as tall as the
-    // window. extendBody then propagates that inflated height as
-    // MediaQuery.padding.bottom and SafeArea-based pages collapse to zero
-    // height (responsive-ui.md Fase R6 fix).
+    // heightFactor hugs the pill's own height. Without it, Align fills the
+    // bottomNavigationBar slot, extendBody propagates that inflated height as
+    // MediaQuery.padding.bottom, and SafeArea-based pages collapse to zero
+    // height.
     return Align(
       alignment: Alignment.bottomCenter,
       heightFactor: 1.0,

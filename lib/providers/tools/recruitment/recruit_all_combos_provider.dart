@@ -35,7 +35,6 @@ final recruitAllCombosProvider = FutureProvider.autoDispose<Map<int, List<Recrui
 
   if (pool.isEmpty) return const {};
 
-  // Group operators by rarity (Dart rarity 1-6)
   final threeStars = pool.where((op) => op.op.rarity == 3).toList();
   final fourStars = pool.where((op) => op.op.rarity == 4).toList();
   final fiveStars = pool.where((op) => op.op.rarity == 5).toList();
@@ -52,7 +51,6 @@ final recruitAllCombosProvider = FutureProvider.autoDispose<Map<int, List<Recrui
       tagCombos.sort((a, b) => a.length.compareTo(b.length));
 
       for (final subset in tagCombos) {
-        // Check if any low-rarity operator has a superset of these tags
         final invalid = lowRarityOps.any((lowOp) {
           return _isSuperset(
             Set<String>.from(lowOp.tagNamesNoRarity),
@@ -63,7 +61,6 @@ final recruitAllCombosProvider = FutureProvider.autoDispose<Map<int, List<Recrui
         if (!invalid) {
           final key = (List<String>.from(subset)..sort()).join(',');
 
-          // Check if a smaller sub-combo already exists in the result
           final smallerCombos = _getStringCombinations(subset);
           // Remove the last element (the full set itself)
           if (smallerCombos.isNotEmpty) {
@@ -92,13 +89,9 @@ final recruitAllCombosProvider = FutureProvider.autoDispose<Map<int, List<Recrui
     }
   }
 
-  // Find valid combos for 5★ with 3★/4★ as low-rarity
   getValidCombos(threeFourStars, fiveStars);
-  // Find valid combos for 4★ with 3★ as low-rarity
   getValidCombos(threeStars, fourStars);
 
-  // Convert to the final result structure
-  // We need to map tag names back to tag IDs using the RecruitOperator data
   final tagNameToId = <String, int>{};
   for (final op in pool) {
     for (int i = 0; i < op.allTagNames.length; i++) {
@@ -139,7 +132,6 @@ final recruitAllCombosProvider = FutureProvider.autoDispose<Map<int, List<Recrui
       ),);
     }
 
-    // Sort combos: by number of tags (ascending), then by rarity (descending)
     combos.sort((a, b) {
       if (a.tagIds.length != b.tagIds.length) {
         return a.tagIds.length.compareTo(b.tagIds.length);

@@ -135,8 +135,7 @@ class RecruitmentPage extends ConsumerWidget {
       buttonLabel = tagNames.join(' + ');
     }
 
-    // R11: en desktop el botón se centra y se limita a 720 px; en compact
-    // `Center` ocupa el ancho de la ventana ⇒ resultado idéntico (paridad).
+    // Wide windows cap the button at 720dp; on compact the cap is never reached.
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
@@ -165,8 +164,6 @@ class RecruitmentPage extends ConsumerWidget {
 
   void _showTagSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
-      // R11 (patrón R4): hoja limitada a 720 px y centrada en no-compact;
-      // en compact maxWidth infinito ⇒ ancho de ventana, igual que antes.
       constraints: BoxConstraints(
         maxWidth: context.isCompact ? double.infinity : 720,
       ),
@@ -204,7 +201,6 @@ class _RecruitPoolView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Sort: rarity desc first, then most tags
     final sorted = List<RecruitOperator>.from(recruitOps)
       ..sort((a, b) {
         final rarityCmp = b.op.rarity.compareTo(a.op.rarity);
@@ -212,8 +208,7 @@ class _RecruitPoolView extends StatelessWidget {
         return b.allTagIds.length.compareTo(a.allTagIds.length);
       });
 
-    // R11: columna centrada de 1100 px en ventanas anchas; en compact el
-    // inset es 0 ⇒ padding idéntico al actual (paridad P5).
+    // Centered 1100dp column when wide; zero inset on compact keeps padding unchanged.
     final centerInset = context.centerInsetFor(1100);
 
     return ListView(
@@ -224,7 +219,6 @@ class _RecruitPoolView extends StatelessWidget {
         MediaQuery.paddingOf(context).bottom + 80.0,
       ),
       children: [
-        // All pool operators in a consistent container
         Container(
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
@@ -238,7 +232,6 @@ class _RecruitPoolView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Header
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -255,19 +248,13 @@ class _RecruitPoolView extends StatelessWidget {
                   ),
                 ),
               ),
-              // Operator grid
               Padding(
                 padding: const EdgeInsets.all(8.0),
-                // R11: LayoutBuilder para medir el ancho real de este grid
-                // (patrón R7) y repartir las columnas sobre él.
                 child: LayoutBuilder(
                   builder: (context, c) => GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: sorted.length,
-                    // Compact: fixed 4 columns (mobile parity); wider windows
-                    // scale with the available width (responsive-ui.md Fase R2;
-                    // R11 baja minTile 170 → 130 para cards más pequeñas en PC).
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: context.isCompact
                           ? 4
@@ -327,7 +314,6 @@ class _RecruitResultsView extends ConsumerWidget {
 
         return tagMapAsync.when(
           data: (tagMap) => ListView.builder(
-            // R11: misma columna centrada que el pool (0 en compact).
             padding: EdgeInsets.fromLTRB(
               context.centerInsetFor(1100),
               MediaQuery.paddingOf(context).top + 4.0,

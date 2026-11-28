@@ -14,8 +14,6 @@ class InfoPage extends StatelessWidget {
         elevation: 0,
       ),
       body: SafeArea(
-        // Placeholder content: keep it centered and capped on wide windows
-        // (responsive-ui.md Fase R3).
         child: ConstrainedContent(
           maxWidth: 800,
           child: Center(

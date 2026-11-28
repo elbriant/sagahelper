@@ -20,13 +20,11 @@ import 'package:sagahelper/models/operator.dart';
 import 'package:sagahelper/providers/style_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
 
-/// returns SkillDetails of this operator
 List<Map<String, dynamic>> computeSkills(List input) {
   // 0 operator, 1 skillTable
 
   List<Map<String, dynamic>> s = [];
 
-  // get skills
   if (input[0].skills.isNotEmpty) {
     for (Map skill in input[0].skills) {
       String skillId = skill['skillId'];
@@ -73,7 +71,6 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
     final EdgeInsets lPadding = const EdgeInsets.all(2.0);
     final EdgeInsets lRightPadding = const EdgeInsets.only(right: 6.0);
     final double textScale = 0.8;
-    // skill sp data
     widgets.add(
       switch (skillDetailLv["spData"]["spType"]) {
         "INCREASE_WITH_TIME" => Container(
@@ -155,7 +152,6 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
       },
     );
 
-    // skill activation type
     widgets.add(
       switch (skillDetailLv["skillType"]) {
         "MANUAL" => Container(
@@ -244,7 +240,6 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
     final Color textColor = Theme.of(context).colorScheme.onSecondary;
     final Color contrastColor = Theme.of(context).colorScheme.secondary;
 
-    // skill cost
     widgets.add(
       DiffChip(
         icon: Icons.bolt,
@@ -261,7 +256,6 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
       ),
     );
 
-    // skill initial sp
     widgets.add(
       DiffChip(
         icon: Icons.play_arrow,
@@ -278,7 +272,6 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
       ),
     );
 
-    // skill duration
     widgets.add(
       switch ((skillDetail["levels"][skillLevel]["durationType"] as String)) {
         "NONE" => (skillDetail["levels"][skillLevel]["duration"] > 0.0)
@@ -338,7 +331,6 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
     final Color textColor = Colors.white60;
     final Color contrastColor = Colors.grey[800]!;
 
-    // skill cost
     for (Map metadata in skillDetail["levels"][skillLevel]["blackboard"]) {
       int index = (skillDetail["levels"][skillLevel]["blackboard"] as List).indexOf(metadata);
 
@@ -437,7 +429,7 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                     ),
                                   ),
                                   Container(
-                                    // Fase R24: tamaño explícito — la caja no colapsa (64−2×12=40).
+                                    // Explicit size: the box would otherwise collapse (64−2×12=40).
                                     width: 40,
                                     height: 40,
                                     margin: const EdgeInsets.all(12.0),
@@ -537,10 +529,9 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                       ),
                                     ),
                                     const SizedBox(height: 4.0),
-                                    // Wrap instead of Row: identical on a single
-                                    // line (spacing comes from the chips own
-                                    // right margin), wraps instead of overflowing
-                                    // on narrow layouts (responsive-ui.md Fase R2).
+                                    // Wrap, not Row: keeps single-line spacing from
+                                    // the chip margins and avoids overflow on narrow
+                                    // layouts.
                                     Wrap(
                                       runSpacing: 4.0,
                                       children: dataWidgets(selectedSkillDetailLv),

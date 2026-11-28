@@ -2,17 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:sagahelper/core/responsive.dart';
 
 /// Limits and centers [child] on medium/expanded windows so list/reading pages
-/// do not stretch edge-to-edge on PC and tablet (responsive-ui.md, principle
-/// P2). On compact windows the child is returned **untouched**, keeping the
-/// mobile layout byte-identical (principle P5).
-///
-/// Typical use:
-/// ```dart
-/// body: ConstrainedContent(
-///   maxWidth: 1100,
-///   child: ListView(...),
-/// )
-/// ```
+/// do not stretch edge-to-edge. On compact windows the child is returned
+/// untouched.
 class ConstrainedContent extends StatelessWidget {
   const ConstrainedContent({
     super.key,

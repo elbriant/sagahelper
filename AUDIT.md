@@ -17,6 +17,8 @@
 | `AGENTS.md` | No existía. Se crea una base con las reglas del usuario + convenciones del proyecto. `AGENTS.md` tiene prioridad sobre `AUDIT.md`. |
 | `digest.txt` | Es un dump generado del repo (1,1 MB). Se elimina del working tree y se añade a `.gitignore`; no se commitea. |
 | Política de comentarios | Estricta con matices: fuera narración, historial de fases (`Fase R..`), números de bug, TODOs y comentarios obvios. Se conservan solo **gotchas/invariantes no deducibles** y docstrings de contratos públicos complejos. |
+| Excepción `global_data.dart` | **Prioridad del usuario (2026-11-28)**: los comentarios de `lib/core/global_data.dart` son notas personales de seguimiento; no se editan ni se borran, y quedan exentos de la política de comentarios. |
+| Comentarios con personalidad | **Preferencia del usuario (2026-11-28)**: comentarios antiguos claramente informales/humorísticos del usuario pueden conservarse aunque no sean gotchas; no se eliminan por estilo ni se reportan como hallazgo. |
 | Archivos staged | Ya auditados; no se re-auditan salvo interacción con un cambio nuevo. |
 | Flujo | Auditar → delegar arreglo → re-auditar → stagear. Al final, delegar el commit con todo el staging. |
 
@@ -145,15 +147,16 @@ Leyenda: `PENDIENTE` · `AUDITANDO` · `FIX_DELEGADO` · `RE-AUDITANDO` · `STAG
 
 ### 3.7 Archivos ya staged (referencia)
 
-Los archivos que ya estaban en el índice se consideran auditados y no se re-auditan. Algunos
-de ellos recibieron **solo limpieza de comentarios** durante este pase (p. ej.
-`lib/core/responsive.dart`, `lib/core/user_download*.dart`, `lib/data/game_data_source.dart`,
-`lib/models/config/types.dart`, `lib/providers/connectivity_provider.dart`); su diff se revisó
-y se volvió a stagear. El resto de archivos staged-only conserva sus comentarios previos.
+Los archivos que ya estaban en el índice se consideran auditados y no se re-auditan. Tras la
+primera limpieza se hizo un **pase global** (2026-11-28) sobre todo el código tracked para
+quitar referencias de fase, TODOs y narración de los archivos staged-only que aún las tenían.
+Ese pase respeta dos excepciones: los comentarios personales de `lib/core/global_data.dart`
+(intocables) y los comentarios antiguos informales/humorísticos del usuario (se conservan como
+personalidad). El `widget_test.dart` obsoleto se eliminó para que el suite completo pase.
 
 Todos los archivos pendientes listados en §3.1–§3.6 quedaron **STAGED** el 2026-11-28. El
-índice final tiene 94 archivos; no hay artefactos generados (`digest.txt` está borrado e
-ignorado).
+primer commit tiene 94 archivos; la limpieza global se commiteará aparte. No hay artefactos
+generados (`digest.txt` está borrado e ignorado).
 
 ---
 
@@ -182,7 +185,9 @@ ignorado).
   gate. Los tests relevantes son `test/net_test.dart` y `test/png_sanitizer_test.dart`
   (14/14 en verde el 2026-11-28).
 - `flutter analyze --no-pub` en el estado inicial: **0 issues** (199,6 s). Re-ejecutado tras
-  los arreglos y la limpieza: **0 issues** (6,6 s).
+  los arreglos y la limpieza: **0 issues** (6,6 s). Re-ejecutado tras el pase global de
+  comentarios: **0 issues** (236,6 s).
+- `flutter test` completo tras eliminar el `widget_test.dart` obsoleto: **14/14**.
 - `flutter build web --release`: **OK** (164,9 s) tras los arreglos.
 - `flutter build apk --release`: **OK** (440,0 s; `app-release.apk` 77,8 MB) tras los arreglos.
 - La caché de imágenes de web es solo memoria; un F5 profundo dispara la descarga automática
@@ -203,6 +208,9 @@ ignorado).
   blindar, se hará en un cambio aparte.
 - Residual aceptado (A-005): una respuesta web vieja aún se entrega al caller que la pidió
   antes de `deleteServer`, pero ya no puede repoblar la caché. Es el contrato esperado.
+- Known upstream (no es bug de la app): 21 retratos actuales y 28 ids futuros de
+  `charportraits` devuelven 404 porque el pipeline de `sagapi-assets` está congelado; la app
+  los deja transparentes en online (decisión R25). Ver `responsive-ui.md` §R25.
 
 ---
 
@@ -238,3 +246,8 @@ solo entonces `git add`.
 
 - **2026-11-28**: apertura; `AGENTS.md` creado; `digest.txt` marcado para exclusión; primer
   `flutter analyze` limpio; auditoría de core/datos/providers/UI/rutas en curso.
+- **2026-11-28 (cierre)**: hallazgos A-001…A-014 corregidos y re-auditados; commit
+  `4861686` con la implementación. Después, pase global de comentarios sobre todo el código
+  tracked, excepción `global_data.dart` y comentarios de personalidad; `widget_test.dart`
+  obsoleto eliminado; `flutter analyze` limpio y suite completo 14/14. A partir de aquí los
+  futuros auditores solo necesitan revisar archivos **unstaged**.

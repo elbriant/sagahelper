@@ -41,52 +41,34 @@ enum Server {
 }
 
 enum GameFile {
-  // Home data
-  /// for now just used to know if weekly supply are forcefully open
   stages('/excel/stage_table.json'),
 
-  // Metadata
-  /// factions
   handbookTeam('/excel/handbook_team_table.json'),
 
-  /// amiyi changes
   charPatch('/excel/char_patch_table.json'),
 
-  /// related ops alters
   charMeta('/excel/char_meta_table.json'),
 
-  /// for now only for game terminology dictionary
   gamedataConst('/excel/gamedata_const.json'),
 
-  /// for now just to extract tag list from recruitment
   gacha('/excel/gacha_table.json'),
 
-  // Operators
-  /// operators table
   character('/excel/character_table.json'),
 
-  /// lore
   handbookInfo('/excel/handbook_info_table.json'),
 
-  /// voice
   charWord('/excel/charword_table.json'),
 
-  /// skin
   skin('/excel/skin_table.json'),
 
-  /// ranges
   ranges('/excel/range_table.json'),
 
-  /// skills details
   skills('/excel/skill_table.json'),
 
-  /// modules
   modules('/excel/uniequip_table.json'),
 
-  /// base/building/riic skills
   buildingSkills('/excel/building_data.json'),
 
-  /// module stats
   moduleDetails('/excel/battle_equip_table.json');
 
   final String path;
@@ -121,13 +103,11 @@ final serverProvider = NotifierProvider.family<ServerNotifier, ServerState, Serv
   ServerNotifier.new,
 );
 
-/// Provider que expone el notifier del servidor actual
 final currentServerNotifierProvider = Provider<ServerNotifier>((ref) {
   final currentServer = ref.watch(configProvider.select((p) => p.currentServer));
   return ref.watch(serverProvider(currentServer).notifier);
 });
 
-/// Provider que expone el estado del servidor actual
 final currentServerStateProvider = Provider<ServerState>((ref) {
   final currentServer = ref.watch(configProvider.select((p) => p.currentServer));
   return ref.watch(serverProvider(currentServer));
@@ -210,8 +190,6 @@ class ServerNotifier extends Notifier<ServerState> {
     }
   }
 
-  /// Comprueba versión y archivos, actualiza el tamaño de carpeta y fija el
-  /// `DataState` resultante.
   Future<void> refresh() async {
     FreezeProbe.phase('rf:size');
     updateFolderSize();
@@ -314,8 +292,6 @@ class ServerNotifier extends Notifier<ServerState> {
     }
   }
 
-  /// nombre legible de un archivo (sin carpeta ni extensión) para los
-  /// mensajes de progreso de la tarea
   String _fileLabel(String file) {
     return file.substring(
       max(0, file.lastIndexOf('/') + 1),
@@ -359,8 +335,6 @@ class ServerNotifier extends Notifier<ServerState> {
       final String version = await fetchLastestVersion();
       FreezeProbe.phase('dl:version');
 
-      // la fachada hace el trabajo sucio (flowder en nativo, http en paralelo
-      // en web) y nos cuenta el progreso vía callbacks
       await _source.downloadFiles(
         GameFile.kFiles.toList(),
         onFileStart: (file) {

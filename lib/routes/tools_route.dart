@@ -16,8 +16,6 @@ class ToolsPage extends StatelessWidget {
         elevation: 0,
       ),
       body: SafeArea(
-        // Tools is a short list: cap it so cards don't span the whole window
-        // on PC/tablet (responsive-ui.md Fase R3).
         child: ConstrainedContent(
           maxWidth: 800,
           child: ListView(

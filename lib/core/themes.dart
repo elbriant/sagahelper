@@ -83,7 +83,7 @@ class CustomTheme {
         onSurface: Colors.white,
         surfaceContainerLowest: pdsurfaceContainer,
         surfaceContainerLow: pdsurfaceContainer,
-        surfaceContainer: pdsurfaceContainer, // Navigation bar background
+        surfaceContainer: pdsurfaceContainer,
         surfaceContainerHigh: pdsurfaceContainerHigh,
         surfaceContainerHighest: pdsurfaceContainerHighest,
       ),
@@ -94,12 +94,10 @@ class CustomTheme {
     return pureDark ? themePureDark : themeDark;
   }
 
-  /// just light or dark, pure dark gets ignored
   ThemeData fromBrightness(Brightness brightness) {
     return brightness == Brightness.light ? themeLight : themeDark;
   }
 
-  /// just light or dark or pure dark
   ThemeData fromBrightnessAndPureDark(Brightness brightness, bool pureDark) {
     return brightness == Brightness.light ? themeLight : getDarkMode(pureDark);
   }
@@ -131,10 +129,9 @@ final CustomTheme dynamicTheme = CustomTheme(
     colorScheme: ColorScheme.fromSeed(
       seedColor: SystemTheme.accentColor.accent,
       brightness: Brightness.light,
-      // R16: si no hay accent del sistema (web: el load falla y la semilla se
-      // queda en grey, acromática), `vibrant` recupera el tono por defecto M3
-      // (azul); `monochrome` fuerza croma 0 => paleta blanco y negro.
-      // Con accent real (escritorio/móvil) se mantiene `vibrant` como siempre.
+      // Si no hay accent del sistema (web: el load falla y la semilla se queda
+      // en grey, acromática), `monochrome` fuerza croma 0 => paleta blanco y
+      // negro. Con accent real (escritorio/móvil) se mantiene `vibrant`.
       dynamicSchemeVariant: systemAccentAvailable
           ? DynamicSchemeVariant.vibrant
           : DynamicSchemeVariant.monochrome,
@@ -144,7 +141,7 @@ final CustomTheme dynamicTheme = CustomTheme(
     colorScheme: ColorScheme.fromSeed(
       seedColor: SystemTheme.accentColor.accent,
       brightness: Brightness.dark,
-      // R16: igual que en light — monocromo B/N sin accent de sistema.
+      // Igual que en light: monocromo B/N sin accent de sistema.
       dynamicSchemeVariant: systemAccentAvailable
           ? DynamicSchemeVariant.vibrant
           : DynamicSchemeVariant.monochrome,
@@ -220,7 +217,7 @@ final CustomTheme wTheme = CustomTheme(
       onPrimaryContainer: Color(0xFFFFFFFF),
       inversePrimary: Color(
         0xFF6D0D0B,
-      ), // Assuming 'inversePrimary' maps to 'doom_primaryInverse'
+      ),
       secondary: Color(0xFFFF0000),
       onSecondary: Color(0xFFFFFFFF),
       secondaryContainer: Color(0xFFFF0000),
@@ -234,7 +231,7 @@ final CustomTheme wTheme = CustomTheme(
       onSurfaceVariant: Color(0xFFD84945),
       surfaceTint: Color(
         0xFFFF0000,
-      ), // Assuming 'surfaceTint' maps to 'doom_primary' or similar
+      ),
       inverseSurface: Color(0xFF424242),
       onInverseSurface: Color(0xFFFAFAFA),
       outline: Color(0xFFFF0000),

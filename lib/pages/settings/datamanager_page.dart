@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// ---------------------- Data Management Page ----------------------------------
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -15,16 +14,14 @@ import 'package:sagahelper/providers/server_provider.dart';
 import 'package:sagahelper/utils/misc.dart';
 import 'package:sagahelper/providers/style_provider.dart';
 
-/// En web los gamedatas solo viven en memoria: al seleccionar un servidor cuyos
-/// datos no están cargados se descargan automáticamente (Fase 1, punto 5 de
-/// web-implementation.md: en web no existe el botón manual de descarga).
+/// On web gamedata lives only in memory, so selecting a server whose data is
+/// not loaded downloads it automatically; web has no manual download button.
 void _loadServerDataIfMissing(WidgetRef ref, Server server) async {
   final notifier = ref.read(serverProvider(server).notifier);
   final serverState = ref.read(serverProvider(server));
   final connected = ref.read(effectiveIsConnectedProvider);
 
   if (!connected || serverState.state == DataState.downloading) return;
-  // todos los archivos ya en la caché en memoria → nada que hacer
   if (await notifier.existFiles()) return;
 
   notifier.downloadLastest();
@@ -79,16 +76,13 @@ class _DataSettingsState extends ConsumerState<DataSettings> {
       body: Padding(
         padding: const EdgeInsets.all(8.0),
         child: Builder(
-          // Fase R21: el Builder evalúa el padding DENTRO del body. Solo ahí
-          // Scaffold infla paddingOf.top con la altura de la appbar
-          // (scaffold.dart:971-976); en el contexto de build ese valor es el
-          // inset del sistema (0 en web) y el primer título quedaría bajo la
-          // appbar.
+          // Padding must be read inside the body: Scaffold inflates paddingOf.top
+          // with the AppBar height there. In the build context it is only the system
+          // inset, so the first title would sit under the AppBar.
           builder: (context) => ListView(
-            // Centered max-width column on wide windows; 0 inset on mobile (P5).
             padding: EdgeInsets.fromLTRB(
               context.centerInsetFor(800),
-              MediaQuery.paddingOf(context).top + 8.0, // Fase R21: bajo la appbar (ya inflada)
+              MediaQuery.paddingOf(context).top + 8.0,
               context.centerInsetFor(800),
               24.0,
             ),
@@ -100,7 +94,6 @@ class _DataSettingsState extends ConsumerState<DataSettings> {
               const ServerTile(server: Server.jp),
               const Divider(),
               const ServerTile(server: Server.kr),
-              // web: sin acciones deslizables → sin la instrucción
               if (!kIsWeb) ...[
                 const SizedBox(height: 20),
                 Text(
@@ -134,13 +127,10 @@ class ServerTile extends ConsumerWidget {
     void changeServer(Server server) {
       ref.read(configProvider.notifier).updateSettings(ConfigKeys.currentServer, server);
 
-      /// uncache so all server related files gets reloaded
       /// lobotomize the cacheProvider
       ref.invalidate(cacheProvider);
 
-      // web: sin descarga manual → cargar los datos del servidor nuevo aquí
       if (kIsWeb) _loadServerDataIfMissing(ref, server);
-      // Navigator.of(context).pop();
     }
 
     void getUpdate(Server server, DataState state) {
@@ -153,10 +143,9 @@ class ServerTile extends ConsumerWidget {
           if (serverState.version != null) changeServer(server);
         case DataState.hasUpdate:
           if (kIsWeb) {
-            // web: sin flujo manual de descarga → cambiar (o re-seleccionar)
-            // el servidor aquí dispara la carga automática si faltan datos
-            // (Fase 1 punto 5; sin el `changeServer` incondicional un servidor
-            // fresco, con `version == null`, sería inalcanzable desde web).
+            // Web has no manual download: changing server here triggers the
+            // automatic load. It must run even when version is null, or a fresh
+            // server would be unreachable from web.
             SnackBarService.showSnackBar(
               currentServer == server
                   ? 'New gamedata available, restart the app to update'
@@ -184,7 +173,6 @@ class ServerTile extends ConsumerWidget {
       if (state == DataState.downloading) return;
       ref.read(serverProvider(server).notifier).deleteServer();
 
-      /// uncache so all server related files gets reloaded
       /// lobotomize the cacheProvider
       ref.invalidate(cacheProvider);
     }
@@ -194,8 +182,6 @@ class ServerTile extends ConsumerWidget {
     }
 
     return Slidable(
-      // web: sin gestor manual de datos (Fase 1, punto 6) → sin acciones de
-      // "Fetch"/"Delete" y sin tamaño de carpeta
       startActionPane: kIsWeb
           ? null
           : ActionPane(

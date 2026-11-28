@@ -170,7 +170,6 @@ class Operator {
     Map<String, dynamic> modTable,
     Map<String, dynamic> patchChars,
   ) {
-    // have to do this just bc amiya
     bool patched = false;
     // ignore: no_leading_underscores_for_local_identifiers
     String? _altkey;
@@ -182,7 +181,6 @@ class Operator {
       }
     }
 
-    //custom names
     String name = dict['name'];
     var names = <String>[name];
 

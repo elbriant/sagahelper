@@ -26,8 +26,8 @@ class RangeTile extends ConsumerWidget {
 
     int maxRowPos = 0;
     int maxColPos = 0;
-    int maxRowNeg = 0; // Row offset
-    int maxColNeg = 0; // Col offset
+    int maxRowNeg = 0;
+    int maxColNeg = 0;
 
     for (Map tile in rangeGridsNotNull) {
       if (tile['row'] > maxRowPos) maxRowPos = tile['row'];
@@ -36,15 +36,15 @@ class RangeTile extends ConsumerWidget {
       if (tile['col'] < maxColNeg) maxColNeg = tile['col'];
     }
 
-    // has to add 1 as offset because 0 is no-existen column/row
-    // so in this case the offset should be XOffset = 1+XNeg
+    // Positions are 1-based: the +1 in each offset cancels the -1 that
+    // converts the computed position to a list index.
     int tileRowOffset = 1 + maxRowNeg.abs();
     int tileColOffset = 1 + maxColNeg.abs();
     int cols = maxColPos + tileColOffset;
     int rows = maxRowPos + tileRowOffset;
 
     List<Widget> finishedRange = List.generate(
-      cols * rows, (index) => const SizedBox.square(dimension: 2), // void
+      cols * rows, (index) => const SizedBox.square(dimension: 2),
     );
     for (Map tile in rangeGridsNotNull) {
       int position = cols * ((tile['row'] as int) + tileRowOffset - 1) +
@@ -62,7 +62,7 @@ class RangeTile extends ConsumerWidget {
         ),
       );
     }
-    // 0 - 0 char
+    // The operator occupies the 0,0 cell.
     finishedRange[cols * (tileRowOffset - 1) + tileColOffset - 1] = SizedBox.square(
       dimension: 2,
       child: DecoratedBox(
@@ -70,7 +70,7 @@ class RangeTile extends ConsumerWidget {
           color: Theme.of(context).colorScheme.primary,
         ),
       ),
-    ); // player
+    );
 
     final gridPadding = isSmall
         ? max(
@@ -100,10 +100,8 @@ class RangeTile extends ConsumerWidget {
       alignment: Alignment.bottomCenter,
       children: [
         Container(
-          // Compact keeps the original width/3 height (mobile parity); wider
-          // windows used to get viewport/3 (up to ~640dp tall on PC) inside a
-          // 120dp-wide box — a fixed reasonable height instead
-          // (responsive-ui.md Fase R2).
+          // Compact keeps width/3; wide windows use a fixed height because
+          // width/3 would overflow the 120dp-wide box on desktop.
           height: isSmall
               ? 90
               : context.isCompact
