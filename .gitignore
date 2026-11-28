@@ -183,3 +183,4 @@ app.*.symbols
 
 # Generated audit artifacts
 digest.txt
+.vercel/

@@ -91,6 +91,23 @@ La respuesta se documenta en `AUDIT.md` para no repetir la pregunta.
 - Ante cualquier duda de producto, diseño, alcance o intención, **pregunta al usuario**
   antes de asumir. Registra la respuesta en `AUDIT.md`.
 
+### 2.6 Paridad web ↔ Android (regla estricta)
+
+- **Toda feature nueva o cambio visual se piensa, implementa y verifica para web y Android
+  al mismo tiempo**; adaptar una plataforma después nunca es un paso válido. Ninguna es
+  secundaria: el mismo cambio debe funcionar en la web estática (Vercel) y en el APK
+  Android.
+- Un cambio visual no está terminado hasta probarlo en **Firefox (web)** y en
+  **dispositivo o emulador Android**: layout responsive, imágenes, navegación y deep links,
+  ciclo de vida, estados vacíos y de error.
+- Si una capacidad no existe en una plataforma (filesystem, notificaciones nativas, etc.),
+  la feature degrada con un camino explícito, probado y documentado; nunca se rompe la
+  pantalla, se deja en blanco ni se depende de APIs `dart:io` en web.
+- Las diferencias de comportamiento se aíslan con imports condicionales o helpers de
+  plataforma; prohibido dispersar `kIsWeb` por la UI (ver 3.2).
+- Cualquier excepción a esta regla requiere decisión explícita del usuario registrada en
+  `AUDIT.md`.
+
 ## 3. Invariantes técnicos
 
 ### 3.1 Responsive
@@ -158,9 +175,10 @@ Antes de declarar un cambio terminado:
 2. `flutter test` para las pruebas unitarias existentes. `test/widget_test.dart` es una
    plantilla antigua que ya fallaba en el baseline; no lo uses como excusa para ignorar
    fallos nuevos.
-3. `flutter build web --release` si el cambio toca código compartido o web.
-4. `flutter build apk --release` si el cambio toca código nativo o compartido con nativo.
-5. Prueba manual/QA del flujo afectado cuando el cambio sea visual o de ciclo de vida.
+3. `flutter build web --release` si el cambio toca web, código compartido, UI o layout.
+4. `flutter build apk --release` si el cambio toca nativo, código compartido, UI o layout.
+5. Prueba manual/QA en **Firefox y Android** del flujo afectado cuando el cambio sea visual
+   o de ciclo de vida (regla 2.6).
 
 No se stagea un archivo con `analyze` roto, con un test nuevo fallando o con un build
 obligatorio roto.
