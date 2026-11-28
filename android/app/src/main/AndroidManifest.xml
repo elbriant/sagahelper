@@ -11,7 +11,7 @@
                  android:maxSdkVersion="29" />
 
     <application
-        android:label="SagaHelper"
+        android:label="${appName}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true"

@@ -1,5 +1,4 @@
 import 'package:hive_ce/hive.dart';
-import 'package:sagahelper/models/config/local_data_manager.dart';
 
 class FavoritesManager {
   static const String _boxName = 'favorites';
@@ -8,7 +7,9 @@ class FavoritesManager {
   late Box _box;
 
   Future<void> init() async {
-    Hive.init(LocalDataManager.local.path);
+    // Hive.init vive en main.dart, antes del ProviderContainer, para que
+    // ConfigManager no dependa del orden con Favorites ni haya doble init.
+    // Aquí sólo se abre la box.
     _box = await Hive.openBox(_boxName);
   }
 

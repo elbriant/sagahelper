@@ -1,4 +1,5 @@
 import 'package:flowder/flowder.dart';
+import 'package:sagahelper/models/config/types.dart' show OperatorDisplayMode;
 import 'package:sagahelper/providers/server_provider.dart';
 
 /// todo list
@@ -22,8 +23,31 @@ import 'package:sagahelper/providers/server_provider.dart';
 // do a tip show to say this ||
 
 /// bug list
-/// TODO: main cn server (¿¿??) (maybe home screen)
 
+/// TODO:  21+28 retratos 404 transparentes hasta tu fix upstream de sagapi-assets.
+/*
+1	char_1022_flwr2	Perfumer the Distilled	2026-01-09
+2	char_1045_svash2	SilverAsh the Reignfrost	2025-11-01
+3	char_1046_sbell2	Pramanix the Prerita	2025-11-01
+4	char_1047_halo2	Astgenne the Lightchaser	2025-11-01
+5	char_1050_chen3	Ch'en the Dawnstreak	2026-02-10
+6	char_1051_headb2	Zima the Raging Tide	2026-04-07
+7	char_2027_wang	Wang	2026-02-10
+8	char_394_hadiya	Hadiya	2025-11-01
+9	char_4031_liesel	Ripresa	2026-03-10
+10	char_4037_demetr	Bellone	2026-03-10
+11	char_4051_akkord	Akkord	2025-11-01
+12	char_4056_titi	Titi	2026-01-09
+13	char_4166_varkis	Varkáris	2026-01-09
+14	char_4211_snhunt	Snow Hunter	2025-11-01
+15	char_4212_nasti	Nasti	2025-12-05
+16	char_4213_skybx	Skybox	2025-12-05
+17	char_4214_cairn	Cairn	2025-12-05
+18	char_4221_ju	Ju	2026-02-10
+19	char_4222_taraxa	Taraxacum	2026-02-10
+20	char_4223_botany	Botani	2026-04-07
+21	char_4224_turdus	Ukusik	2026-04-07
+ */
 // ----------------- run time flags
 
 Map<String, DownloaderCore> downloadsBackgroundCores = {};
@@ -96,6 +120,23 @@ const String kSubProfessionIconRepo =
     'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/ui/subprofessionicon';
 const String kSkinBrandLogoRepo =
     'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/ui/brandimage';
+
+// Operadores cuyo avatar/portrait canónico es la variante _2 (viven aquí para
+// que proveedores y componentes puedan construir la URL sin importarse entre sí)
+const List<String> opIdMustHaveE2avatar = [
+  'char_1037_amiya3',
+];
+
+String operatorAvatarUrl(String operatorId) =>
+    '$kAvatarRepo/$operatorId${opIdMustHaveE2avatar.contains(operatorId) ? '_2' : ''}.png';
+
+String operatorAvatarCacheFilename(String operatorId) =>
+    '$operatorId${opIdMustHaveE2avatar.contains(operatorId) ? '_2' : ''}_dl${OperatorDisplayMode.avatar.index}.png';
+
+const List<String> opIdMustHaveE2Portrait = [
+  'char_1001_amiya2',
+  'char_1037_amiya3',
+];
 
 // Voice Assets from sagapi-audio repo
 const String kVoiceRepo = 'https://github.com/elbriant/sagapi-audio/raw/refs/heads/audio/audio';

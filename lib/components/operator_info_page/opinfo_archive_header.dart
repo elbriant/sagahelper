@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sagahelper/components/stored_image.dart';
-import 'package:sagahelper/core/asset_service.dart';
+import 'package:sagahelper/components/subprofession_icon.dart';
 import 'package:sagahelper/core/global_data.dart';
+import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
-import 'package:sagahelper/models/config/types.dart';
 import 'package:sagahelper/models/filters.dart';
 import 'package:sagahelper/models/operator.dart';
+import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/style_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
 
@@ -34,7 +35,7 @@ class _OpinfoArchiveHeaderState extends State<OpinfoArchiveHeader>
   late final Animation<Matrix4> _animationTransform = OpinfoArchiveHeader.photoTween
       .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
 
-  /// my lazy ass didnt lowercased when uploading on the api again 😩
+  /// El CDN usa estos ids capitalizados; la API los publica en minúscula.
   final Map<String, String> logoNameExceptions = {
     "laterano": "Laterano",
     "leithanien": "Leithanien",
@@ -58,23 +59,34 @@ class _OpinfoArchiveHeaderState extends State<OpinfoArchiveHeader>
     super.dispose();
   }
 
+  /// Acota el header al mismo ancho que el contenido (`kWideContentCap` o 900)
+  /// para que el logo de facción quede pegado al contenido. En compact se
+  /// devuelve tal cual.
+  Widget _wrapCap(BuildContext context, Widget child) {
+    if (context.isCompact) return child;
+    final double cap = MediaQuery.sizeOf(context).width >= 1200 ? kWideContentCap : 900;
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: cap),
+        child: child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final professionStr = 'assets/classes/class_${widget.operator.profession.toLowerCase()}.png';
-    final subprofessionStr =
-        'assets/subclasses/sub_${widget.operator.subProfessionId.toLowerCase()}_icon.png';
-    final networkSubProfessionStr =
-        "$kSubProfessionIconRepo/sub_${widget.operator.subProfessionId.toLowerCase()}_icon.png"
-            .githubEncode();
 
-    final String ghAvatarLink = '$kAvatarRepo/${widget.operator.id}.png'.githubEncode();
+    final String ghAvatarLink = operatorAvatarUrl(widget.operator.id);
     String? logo = widget.operator.teamId ?? widget.operator.groupId ?? widget.operator.nationId;
     if (logoNameExceptions.containsKey(logo)) logo = logoNameExceptions[logo];
     final String ghLogoLink = '$kLogoRepo/logo_$logo.png'.githubEncode();
 
-    return Container(
-      padding: const EdgeInsets.all(16.0),
-      child: Stack(
+    return _wrapCap(
+      context,
+      Container(
+        padding: const EdgeInsets.all(16.0),
+        child: Stack(
         children: [
           logo != null
               ? Positioned(
@@ -104,12 +116,11 @@ class _OpinfoArchiveHeaderState extends State<OpinfoArchiveHeader>
                   ),
                 )
               : const SizedBox.shrink(),
-          Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Padding(
+          _HeaderLayout(
+            avatar: Row(
+              children: [
+                Expanded(
+                  child: Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: Stack(
                         alignment: Alignment.center,
@@ -151,8 +162,7 @@ class _OpinfoArchiveHeaderState extends State<OpinfoArchiveHeader>
                                 placeholder: const AssetImage('assets/placeholders/avatar.png'),
                                 imageUrl: ghAvatarLink,
                                 type: CacheType.operatorAvatar,
-                                filename:
-                                    '${widget.operator.id}_dl${OperatorDisplayMode.avatar.index.toString()}.png',
+                                filename: operatorAvatarCacheFilename(widget.operator.id),
                               ),
                             ),
                           ),
@@ -177,8 +187,7 @@ class _OpinfoArchiveHeaderState extends State<OpinfoArchiveHeader>
                             child: Hero(
                               tag: widget.operator.id,
                               child: StoredCustomImage(
-                                filename:
-                                    '${widget.operator.id}_dl${OperatorDisplayMode.avatar.index.toString()}.png',
+                                filename: operatorAvatarCacheFilename(widget.operator.id),
                                 imageUrl: ghAvatarLink,
                                 type: CacheType.operatorAvatar,
                                 fit: BoxFit.fitWidth,
@@ -193,11 +202,12 @@ class _OpinfoArchiveHeaderState extends State<OpinfoArchiveHeader>
                       ),
                     ),
                   ),
-                  const Expanded(child: SizedBox()),
+                  if (context.isCompact) const Expanded(child: SizedBox()),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.all(12.0),
+              body: [
+                Padding(
+                  padding: const EdgeInsets.all(12.0),
                 child: Text.rich(
                   TextSpan(
                     children: [
@@ -241,28 +251,35 @@ class _OpinfoArchiveHeaderState extends State<OpinfoArchiveHeader>
                     );
                   }
                   if (index == 1) {
-                    return ActionChip(
-                      label: Text(widget.operator.subProfessionString),
-                      avatar: AssetService.assetSet.contains(subprofessionStr)
-                          ? Image.asset(subprofessionStr)
-                          : StoredFadeInImage(
-                              filename:
-                                  "sub_${widget.operator.subProfessionId.toLowerCase()}_icon.png",
-                              imageUrl: networkSubProfessionStr,
+                    // El chip vive en un StatefulWidget sin `ref`: el dict se
+                    // lee con un Consumer.
+                    return Consumer(
+                      builder: (context, ref, child) {
+                        final String? dictName = subProfessionDictName(
+                          widget.operator.subProfessionId,
+                          ref.watch(cacheProvider).cachedModInfoTable?['subProfDict'],
+                        );
+                        return ActionChip(
+                          label: Text(dictName ?? widget.operator.subProfessionString),
+                          avatar: SubProfessionIcon(
+                            id: widget.operator.subProfessionId,
+                            size: 18,
+                          ),
+                          backgroundColor: Theme.of(context).brightness == Brightness.light
+                              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.7)
+                              : null,
+                          labelStyle: Theme.of(context).brightness == Brightness.light
+                              ? const TextStyle(color: Colors.white)
+                              : null,
+                          onPressed: () => Navigator.of(context).pop(
+                            FilterTag(
+                              id: "${FilterType.subprofession.prefix}_${widget.operator.subProfessionId.toLowerCase()}",
+                              key: widget.operator.subProfessionId.toLowerCase(),
+                              type: FilterType.subprofession,
                             ),
-                      backgroundColor: Theme.of(context).brightness == Brightness.light
-                          ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.7)
-                          : null,
-                      labelStyle: Theme.of(context).brightness == Brightness.light
-                          ? const TextStyle(color: Colors.white)
-                          : null,
-                      onPressed: () => Navigator.of(context).pop(
-                        FilterTag(
-                          id: "${FilterType.subprofession.prefix}_${widget.operator.subProfessionId.toLowerCase()}",
-                          key: widget.operator.subProfessionId.toLowerCase(),
-                          type: FilterType.subprofession,
-                        ),
-                      ),
+                          ),
+                        );
+                      },
                     );
                   }
                   if (index == 2) {
@@ -305,10 +322,48 @@ class _OpinfoArchiveHeaderState extends State<OpinfoArchiveHeader>
                 curve: Curves.ease,
                 child: widget.relatedOps,
               ),
-            ],
+              ],
           ),
         ],
       ),
+      ),
+    );
+  }
+}
+
+/// Compact: columna apilada; no-compact: avatar a la izquierda y contenido a
+/// la derecha para mantener legibles las líneas de texto.
+class _HeaderLayout extends StatelessWidget {
+  const _HeaderLayout({required this.avatar, required this.body});
+
+  final Widget avatar;
+  final List<Widget> body;
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.isCompact) {
+      return Column(children: [avatar, ...body]);
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 250),
+          child: avatar,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: body,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,9 +1,18 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 
-final connectivityProvider = StreamProvider<List<ConnectivityResult>>((ref) {
-  return Connectivity().onConnectivityChanged;
+final connectivityProvider = StreamProvider<List<ConnectivityResult>>((ref) async* {
+  final connectivity = Connectivity();
+  if (kIsWeb) {
+    // La implementación web solo emite en los eventos `online`/`offline` del
+    // navegador: sin estado inicial la app se quedaría en "sin conexión"
+    // (loading=false) para siempre y nunca se dispararía la carga automática
+    // de gamedata. Emitimos el estado actual primero.
+    yield await connectivity.checkConnectivity();
+  }
+  yield* connectivity.onConnectivityChanged;
 });
 
 final isConnectedProvider = Provider<bool>((ref) {

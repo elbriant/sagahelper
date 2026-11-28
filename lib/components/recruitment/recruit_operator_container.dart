@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gradient_borders/box_borders/gradient_box_border.dart';
 import 'package:sagahelper/components/operator_info_page/operator_container.dart' show rarityColors;
 import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/core/global_data.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
-import 'package:sagahelper/models/config/types.dart' show OperatorDisplayMode;
 import 'package:sagahelper/models/recruit_operator.dart';
-import 'package:sagahelper/pages/operator/skeleton.dart';
-
-const _opIdMustHaveE2avatar = [
-  'char_1037_amiya3',
-];
 
 class RecruitOperatorContainer extends ConsumerWidget {
   final RecruitOperator recruitOp;
@@ -26,17 +21,11 @@ class RecruitOperatorContainer extends ConsumerWidget {
     final op = recruitOp.op;
     final isUnique = recruitOp.unique;
 
-    final String ghAvatarLink =
-        '$kAvatarRepo/${op.id}${_opIdMustHaveE2avatar.contains(op.id) ? '_2' : ''}.png';
+    final String ghAvatarLink = operatorAvatarUrl(op.id);
+    final String avatarCacheFilename = operatorAvatarCacheFilename(op.id);
 
     void openOperatorInfo() {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => OperatorInfoSkeletonPage(
-            operator: op,
-          ),
-        ),
-      );
+      context.push('/operators/${op.id}');
     }
 
     return Container(
@@ -105,8 +94,8 @@ class RecruitOperatorContainer extends ConsumerWidget {
           alignment: Alignment.bottomCenter,
           children: [
             StoredCustomImage(
-              key: ValueKey('${op.id}_dl${OperatorDisplayMode.avatar.index}.png'),
-              filename: '${op.id}_dl${OperatorDisplayMode.avatar.index}.png',
+              key: ValueKey(avatarCacheFilename),
+              filename: avatarCacheFilename,
               type: CacheType.operatorAvatar,
               imageUrl: ghAvatarLink,
               fit: BoxFit.fitWidth,

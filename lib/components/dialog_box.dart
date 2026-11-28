@@ -7,9 +7,11 @@ import 'package:just_audio/just_audio.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:sagahelper/core/global_data.dart';
 import 'package:sagahelper/core/notification_service.dart';
+import 'package:sagahelper/core/user_download.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
 import 'package:sagahelper/providers/style_provider.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/utils/audio_player_manager.dart';
@@ -25,8 +27,7 @@ class DialogBox extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final useClassicDialogBox =
-        ref.watch(configProvider.select((p) => p.useClassicDialogBox));
+    final useClassicDialogBox = ref.watch(configProvider.select((p) => p.useClassicDialogBox));
     final tagsAsArknights = ref.watch(styleProvider).tagsAsHtml;
 
     return Stack(
@@ -110,8 +111,7 @@ class InkWellDialogBox extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final useClassicDialogBox =
-        ref.watch(configProvider.select((p) => p.useClassicDialogBox));
+    final useClassicDialogBox = ref.watch(configProvider.select((p) => p.useClassicDialogBox));
     final tagsAsArknights = ref.watch(styleProvider).tagsAsHtml;
 
     return Stack(
@@ -120,8 +120,7 @@ class InkWellDialogBox extends ConsumerWidget {
           children: [
             Container(
               margin: const EdgeInsets.only(top: 10.0, left: 4.0),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
               width: double.maxFinite,
               decoration: BoxDecoration(
                 boxShadow: [
@@ -194,8 +193,7 @@ class InkWellDialogBox extends ConsumerWidget {
                         textScaler: title!.length > 42
                             ? TextScaler.linear(
                                 // ignore: deprecated_member_use
-                                MediaQuery.textScalerOf(context)
-                                        .textScaleFactor -
+                                MediaQuery.textScalerOf(context).textScaleFactor -
                                     ((title!.length - 42) / 100),
                               )
                             : null,
@@ -269,8 +267,7 @@ class AudioDialogBox extends ConsumerWidget {
     WidgetRef ref,
     LongPressStartDetails details,
   ) {
-    final RenderBox? overlay =
-        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    final RenderBox? overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
 
     showMenu<String>(
       context: context,
@@ -342,6 +339,17 @@ class AudioDialogBox extends ConsumerWidget {
       return;
     }
 
+    if (kIsWeb) {
+      // Fase 3: audio vía Blob + <a download>; sin DeviceInfo, permisos ni
+      // notificaciones (no existen en web).
+      final bool ok = await saveUrlToDownloads(audioUrl!, audioFilename!);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ok ? '$audioFilename saved' : 'Download failed')),
+      );
+      return;
+    }
+
     var sdkApi = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
     if (sdkApi < 29) {
       await Permission.storage.request();
@@ -403,8 +411,7 @@ class AudioDialogBox extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final useClassicDialogBox =
-        ref.watch(configProvider.select((p) => p.useClassicDialogBox));
+    final useClassicDialogBox = ref.watch(configProvider.select((p) => p.useClassicDialogBox));
     final tagsAsArknights = ref.watch(styleProvider).tagsAsHtml;
 
     final bool canDownload = audioUrl != null && audioFilename != null;
@@ -462,40 +469,32 @@ class AudioDialogBox extends ConsumerWidget {
                               stream: manager.player.playerStateStream,
                               builder: (context, snapshot) {
                                 final playerState = snapshot.data;
-                                final processingState =
-                                    playerState?.processingState;
+                                final processingState = playerState?.processingState;
                                 final playing = playerState?.playing;
-                                if (processingState ==
-                                        ProcessingState.loading ||
-                                    processingState ==
-                                        ProcessingState.buffering) {
+                                if (processingState == ProcessingState.loading ||
+                                    processingState == ProcessingState.buffering) {
                                   return SizedBox.square(
                                     dimension: 24,
                                     child: CircularProgressIndicator(
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
+                                      color: Theme.of(context).colorScheme.primary,
                                     ),
                                   );
                                 } else if (playing != true) {
                                   return Icon(
                                     Icons.play_arrow,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
+                                    color: Theme.of(context).colorScheme.primary,
                                     size: 32,
                                   );
-                                } else if (processingState !=
-                                    ProcessingState.completed) {
+                                } else if (processingState != ProcessingState.completed) {
                                   return Icon(
                                     Icons.pause,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
+                                    color: Theme.of(context).colorScheme.primary,
                                     size: 32,
                                   );
                                 } else {
                                   return Icon(
                                     Icons.replay,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
+                                    color: Theme.of(context).colorScheme.primary,
                                     size: 32,
                                   );
                                 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/components/recruitment/recruit_combo_container.dart';
 import 'package:sagahelper/components/recruitment/recruit_operator_container.dart';
 import 'package:sagahelper/components/recruitment/recruit_tags_bottom_sheet.dart';
@@ -9,6 +10,7 @@ import 'package:sagahelper/components/shimmer_loading_mask.dart';
 import 'package:sagahelper/components/traslucent_ui.dart';
 import 'package:sagahelper/models/recruit_operator.dart';
 import 'package:sagahelper/providers/config_provider.dart';
+import 'package:sagahelper/utils/misc.dart';
 import 'package:sagahelper/providers/tools/recruitment/recruit_pool_provider.dart';
 import 'package:sagahelper/providers/tools/recruitment/recruit_results_provider.dart';
 import 'package:sagahelper/providers/tools/recruitment/recruit_selected_tags_provider.dart';
@@ -49,7 +51,7 @@ class RecruitmentPage extends ConsumerWidget {
             Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: translucent ? 0.5 : 1),
         title: const Text('Recruitment Calculator'),
         leading: IconButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => goBackOr(context, '/tools'),
           icon: const Icon(Icons.arrow_back),
         ),
       ),
@@ -133,20 +135,28 @@ class RecruitmentPage extends ConsumerWidget {
       buttonLabel = tagNames.join(' + ');
     }
 
-    return Padding(
-      padding: const EdgeInsets.all(20.0),
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor:
-              selectedTags.isNotEmpty ? Theme.of(context).colorScheme.primaryContainer : null,
-          minimumSize: const Size.fromHeight(48),
-        ),
-        onPressed: () => _showTagSheet(context, ref),
-        child: Text(
-          buttonLabel,
-          style: TextStyle(
-            color:
-                selectedTags.isNotEmpty ? Theme.of(context).colorScheme.onPrimaryContainer : null,
+    // R11: en desktop el botón se centra y se limita a 720 px; en compact
+    // `Center` ocupa el ancho de la ventana ⇒ resultado idéntico (paridad).
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor:
+                  selectedTags.isNotEmpty ? Theme.of(context).colorScheme.primaryContainer : null,
+              minimumSize: const Size.fromHeight(48),
+            ),
+            onPressed: () => _showTagSheet(context, ref),
+            child: Text(
+              buttonLabel,
+              style: TextStyle(
+                color: selectedTags.isNotEmpty
+                    ? Theme.of(context).colorScheme.onPrimaryContainer
+                    : null,
+              ),
+            ),
           ),
         ),
       ),
@@ -155,6 +165,11 @@ class RecruitmentPage extends ConsumerWidget {
 
   void _showTagSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
+      // R11 (patrón R4): hoja limitada a 720 px y centrada en no-compact;
+      // en compact maxWidth infinito ⇒ ancho de ventana, igual que antes.
+      constraints: BoxConstraints(
+        maxWidth: context.isCompact ? double.infinity : 720,
+      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -197,11 +212,15 @@ class _RecruitPoolView extends StatelessWidget {
         return b.allTagIds.length.compareTo(a.allTagIds.length);
       });
 
+    // R11: columna centrada de 1100 px en ventanas anchas; en compact el
+    // inset es 0 ⇒ padding idéntico al actual (paridad P5).
+    final centerInset = context.centerInsetFor(1100);
+
     return ListView(
       padding: EdgeInsets.fromLTRB(
-        0,
+        centerInset,
         MediaQuery.paddingOf(context).top + 4.0,
-        0,
+        centerInset,
         MediaQuery.paddingOf(context).bottom + 80.0,
       ),
       children: [
@@ -239,19 +258,28 @@ class _RecruitPoolView extends StatelessWidget {
               // Operator grid
               Padding(
                 padding: const EdgeInsets.all(8.0),
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: sorted.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    childAspectRatio: 1.0,
-                    mainAxisSpacing: 2,
-                    crossAxisSpacing: 2,
+                // R11: LayoutBuilder para medir el ancho real de este grid
+                // (patrón R7) y repartir las columnas sobre él.
+                child: LayoutBuilder(
+                  builder: (context, c) => GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: sorted.length,
+                    // Compact: fixed 4 columns (mobile parity); wider windows
+                    // scale with the available width (responsive-ui.md Fase R2;
+                    // R11 baja minTile 170 → 130 para cards más pequeñas en PC).
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: context.isCompact
+                          ? 4
+                          : context.gridColumns(minTile: 130, available: c.maxWidth),
+                      childAspectRatio: 1.0,
+                      mainAxisSpacing: 2,
+                      crossAxisSpacing: 2,
+                    ),
+                    itemBuilder: (context, index) {
+                      return RecruitOperatorContainer(recruitOp: sorted[index]);
+                    },
                   ),
-                  itemBuilder: (context, index) {
-                    return RecruitOperatorContainer(recruitOp: sorted[index]);
-                  },
                 ),
               ),
             ],
@@ -299,10 +327,11 @@ class _RecruitResultsView extends ConsumerWidget {
 
         return tagMapAsync.when(
           data: (tagMap) => ListView.builder(
+            // R11: misma columna centrada que el pool (0 en compact).
             padding: EdgeInsets.fromLTRB(
-              0,
+              context.centerInsetFor(1100),
               MediaQuery.paddingOf(context).top + 4.0,
-              0,
+              context.centerInsetFor(1100),
               MediaQuery.paddingOf(context).bottom + 80.0,
             ),
             itemCount: combos.length,

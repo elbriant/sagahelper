@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:sagahelper/components/home/home_title.dart';
+import 'package:sagahelper/core/sanitized_network_image.dart';
 import 'package:sagahelper/models/bulletin.dart';
 import 'package:sagahelper/providers/bulletin_provider.dart';
 import 'package:sagahelper/utils/misc.dart';
@@ -134,7 +135,8 @@ class _ImageViewerPage extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.surface,
       ),
       body: PhotoView(
-        imageProvider: NetworkImage(imageUrl),
+        imageProvider:
+            kIsWeb ? NetworkImage(imageUrl) : SanitizedNetworkImage(imageUrl),
         backgroundDecoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
         ),
@@ -282,26 +284,14 @@ class _ImageBulletinCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Image.network(
-                imageUrl,
+              Image(
+                image: _bulletinBannerProvider(context, imageUrl),
                 fit: BoxFit.fitWidth,
                 width: double.maxFinite,
-                errorBuilder: (_, __, ___) => Container(
-                  height: 160,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerHighest
-                      .withValues(alpha: 0.5),
-                  child: Center(
-                    child: Icon(
-                      Icons.image_not_supported_outlined,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.4),
-                    ),
-                  ),
-                ),
+                filterQuality: FilterQuality.low,
+                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
+                    frame == null ? const _BannerLoading() : child,
+                errorBuilder: (_, __, ___) => const _BannerUnavailable(),
               ),
               Padding(
                 padding:
@@ -333,6 +323,59 @@ class _ImageBulletinCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Los banners vienen del CDN de Yostar, que publica PNG patológicos (uno de
+/// 26 MB para 1650×900, casi todo un chunk XMP `iTXt`).
+/// `SanitizedNetworkImage` los descarga y sanea en un isolate aparte.
+///
+/// `ResizeImage` acota la decodificación al ancho físico de pantalla, lo que
+/// protege de PNG enormes que pesan poco pero explotan en GPU. En web se usa
+/// `NetworkImage`: el `<img>` del navegador ya sanea y no necesita CORS.
+ImageProvider _bulletinBannerProvider(BuildContext context, String url) {
+  final int cacheWidth = (MediaQuery.sizeOf(context).width *
+          MediaQuery.devicePixelRatioOf(context))
+      .round();
+  return ResizeImage(
+    kIsWeb ? NetworkImage(url) : SanitizedNetworkImage(url),
+    width: cacheWidth,
+  );
+}
+
+class _BannerLoading extends StatelessWidget {
+  const _BannerLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 160,
+      color: Theme.of(context)
+          .colorScheme
+          .surfaceContainerHighest
+          .withValues(alpha: 0.5),
+    );
+  }
+}
+
+class _BannerUnavailable extends StatelessWidget {
+  const _BannerUnavailable();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 160,
+      color: Theme.of(context)
+          .colorScheme
+          .surfaceContainerHighest
+          .withValues(alpha: 0.5),
+      child: Center(
+        child: Icon(
+          Icons.image_not_supported_outlined,
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
         ),
       ),
     );

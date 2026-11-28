@@ -38,6 +38,7 @@ android {
         versionName = flutter.versionName
 
         multiDexEnabled = true
+        manifestPlaceholders["appName"] = "SagaHelper"
     }
 
     signingConfigs {
@@ -52,6 +53,11 @@ android {
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
+            manifestPlaceholders["appName"] = "SagaHelper"
+        }
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appName"] = "SagaHelper (Debug)"
         }
     }
 }

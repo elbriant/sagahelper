@@ -437,6 +437,9 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                     ),
                                   ),
                                   Container(
+                                    // Fase R24: tamaño explícito — la caja no colapsa (64−2×12=40).
+                                    width: 40,
+                                    height: 40,
                                     margin: const EdgeInsets.all(12.0),
                                     decoration: BoxDecoration(
                                       border: Border.all(
@@ -534,7 +537,12 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                       ),
                                     ),
                                     const SizedBox(height: 4.0),
-                                    Row(
+                                    // Wrap instead of Row: identical on a single
+                                    // line (spacing comes from the chips own
+                                    // right margin), wraps instead of overflowing
+                                    // on narrow layouts (responsive-ui.md Fase R2).
+                                    Wrap(
+                                      runSpacing: 4.0,
                                       children: dataWidgets(selectedSkillDetailLv),
                                     ),
                                   ],

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -49,6 +50,16 @@ class LocalDataManager {
   static late final Directory download;
 
   static Future<void> init() async {
+    if (kIsWeb) {
+      // Web: no filesystem. Inert stubs so the `late` fields never throw
+      // LateInitializationError; every real IO access is branched out by
+      // kIsWeb/import-conditional code (phases 1 and 2 of web-implementation.md).
+      local = Directory('');
+      cache = Directory('');
+      download = Directory('');
+      return;
+    }
+
     local = await getApplicationDocumentsDirectory();
     cache = await getApplicationCacheDirectory();
 

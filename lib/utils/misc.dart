@@ -1,10 +1,25 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sagahelper/components/popup_dialog.dart';
+import 'package:sagahelper/core/freeze_probe.dart';
 import 'package:sagahelper/core/navigation_service.dart';
+import 'package:sagahelper/core/net.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
+
+/// Back con deep link: si hay ruta bajo la actual (`context.push`), poppea y
+/// restaura la URL; si es la única ruta del root nav (F5 directo sobre una URL
+/// detail), `Navigator.pop` dejaría la pantalla en blanco ⇒ vamos a [fallback].
+void goBackOr(BuildContext context, String fallback) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go(fallback);
+  }
+}
 
 Future<void> openUrl(
   String urlStr, {
@@ -44,11 +59,23 @@ Future<UpdateStatus> fetchUpdateAndAlert({
     return UpdateStatus.failedToFetch;
   }
   try {
-    final response = await http
-        .get(Uri.parse('https://api.github.com/repos/elbriant/sagahelper/releases/latest'));
+    // Sin timeout el chequeo de updates quedaría pendiente para siempre (el
+    // try/catch no cubre futuros que nunca completan); al agotar,
+    // NetException → catch → UpdateStatus.failedToFetch.
+    final releasesUrl = 'https://api.github.com/repos/elbriant/sagahelper/releases/latest';
+    FreezeProbe.phase('upd:get');
+    final response = await withRetry(
+      () => http.get(Uri.parse(releasesUrl)),
+      timeout: kNetDataTimeout,
+      retries: kNetDataRetries,
+      backoff: kNetDataBackoff,
+      url: releasesUrl,
+    );
+    FreezeProbe.phase('upd:decode');
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
+      FreezeProbe.phase('upd:info');
 
       PackageInfo packageInfo = await PackageInfo.fromPlatform();
       String version = packageInfo.version;

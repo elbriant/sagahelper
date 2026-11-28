@@ -19,6 +19,8 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="A new Flutter project.">
+  <!-- Color del tema del navegador = naranja pastel del splash -->
+  <meta name="theme-color" content="#FFF5D9">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -33,6 +35,155 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <!-- Pantalla de carga previa a Flutter; el script de abajo la retira. -->
+  <div id="boot" aria-live="polite">
+    <div id="bootArt">
+      <!-- src relativo sin barra inicial: lo resuelve <base href>. onerror evita el icono roto. -->
+      <img src="saga_wait.gif" alt="" onerror="this.remove()">
+    </div>
+    <div id="bootText">loading operators</div>
+    <div id="senzee">SENZEE</div>
+  </div>
+
+  <style>
+    /* Paleta: naranja pastel (igual que flutter_native_splash.yaml) */
+    :root {
+      --bg: #FFF5D9;    /* naranja pastel */
+      --ink: #3a2b20;   /* texto principal */
+      --muted: #b07a4e; /* texto secundario / pie */
+    }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+    }
+    /* system_theme pone en el <body> un style inline `background-color:
+       highlight` para leer el accent del sistema y, en Firefox, revienta en
+       computedStyleMap() SIN restaurar el fondo anterior ⇒ el body quedaría en
+       highlight (#3399FF). Esta regla con !important gana al inline
+       no-important y devuelve el fondo a var(--bg), que Dart sincroniza con el
+       tema activo. */
+    body { background-color: var(--bg) !important; }
+
+    /* Overlay de carga: cubre toda la ventana hasta que Flutter pinte */
+    #boot {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: var(--bg);
+      transition: opacity .45s ease;
+    }
+    #boot.done { opacity: 0; pointer-events: none; }
+
+    /* Contenedor del GIF con tamaño fijo => sin layout shift si el GIF falta */
+    #bootArt {
+      width: min(46vw, 240px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #bootArt img { width: 100%; height: 100%; object-fit: contain; }
+
+    #bootText {
+      font-size: 14px;
+      letter-spacing: .16em;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+    #bootText::after {
+      content: "";
+      animation: dots 1.2s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%   { content: ""; }
+      25%  { content: "."; }
+      50%  { content: ".."; }
+      75%  { content: "..."; }
+      100% { content: ""; }
+    }
+
+    #senzee {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      text-align: center;
+      font-size: 12px;
+      letter-spacing: .55em;
+      color: var(--muted);
+      opacity: .8;
+    }
+
+    /* Accesibilidad: sin transición para quien pide movimiento reducido */
+    @media (prefers-reduced-motion: reduce) {
+      #boot { transition: none; }
+    }
+  </style>
+
+  <script>
+    // Ciclo de textos de carga
+    (function () {
+      var textos = [
+        "loading operators",
+        "loading strategies",
+        "loading items",
+        "loading rhode island data",
+        "loading prts"
+      ];
+      var i = 0;
+      var el = document.getElementById("bootText");
+      setInterval(function () {
+        i = (i + 1) % textos.length;
+        el.textContent = textos[i];
+      }, 1600);
+    })();
+
+    // Oculta el overlay cuando Flutter ya pinta
+    (function () {
+      var off = false;
+
+      function hide() {
+        if (off) return;   // no repetir (MutationObserver + fallback)
+        off = true;
+        var boot = document.getElementById("boot");
+        if (!boot) return;
+        boot.classList.add("done");
+        setTimeout(function () { boot.remove(); }, 500);
+      }
+
+      // Espera a que Flutter inserte <flutter-view> y pinte 3 frames
+      function scheduleHide() {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(hide);
+          });
+        });
+      }
+
+      // Observamos el body: el motor Flutter inyecta <flutter-view> al arrancar
+      new MutationObserver(function (muts, obs) {
+        for (var i = 0; i < muts.length; i++) {
+          if (document.querySelector("flutter-view")) {
+            obs.disconnect();
+            scheduleHide();
+            return;
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+
+      // Fallback: el arranque en frío tarda varios segundos y nadie oculta esto por nosotros
+      setTimeout(hide, 15000);
+    })();
+  </script>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

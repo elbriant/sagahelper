@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:sagahelper/core/freeze_probe.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
 
@@ -24,8 +25,14 @@ class HomeMainWidget extends ConsumerWidget {
     return difference.asRemainingTime(showSeconds);
   }
 
+  static bool _ph = false;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!_ph) {
+      _ph = true;
+      FreezeProbe.phase('hm:build1');
+    }
     final settings = ref.read(configProvider);
     final compactMode = settings.homeCompactMode;
     final currentServer = settings.currentServer.serverString;

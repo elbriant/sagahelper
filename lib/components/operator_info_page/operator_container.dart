@@ -1,16 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gradient_borders/box_borders/gradient_box_border.dart';
 import 'package:sagahelper/components/stored_image.dart';
+import 'package:sagahelper/core/asset_service.dart';
 import 'package:sagahelper/core/global_data.dart';
+import 'package:sagahelper/core/image_fetch_queue.dart';
+import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/models/config/types.dart' show OperatorDisplayMode;
 import 'package:sagahelper/models/filters.dart';
 import 'package:sagahelper/models/operator.dart';
-import 'package:sagahelper/pages/operator/skeleton.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:sagahelper/providers/favorites_provider.dart';
+import 'package:sagahelper/providers/image_fetch_registry.dart';
 import 'package:sagahelper/providers/operator_search_provider.dart';
+import 'package:sagahelper/providers/style_provider.dart';
+import 'package:sagahelper/utils/extensions.dart';
 
 const List<Color> rarityColors = [
   Color.fromARGB(255, 69, 69, 69), // entities
@@ -22,29 +28,58 @@ const List<Color> rarityColors = [
   Color.fromARGB(255, 255, 93, 12),
 ];
 
-const List<String> opIdMustHaveE2avatar = [
-  'char_1037_amiya3',
-];
-
-const List<String> opIdMustHaveE2Portrait = [
-  'char_1001_amiya2',
-  'char_1037_amiya3',
-];
-
-class OperatorContainer extends ConsumerWidget {
+class OperatorContainer extends ConsumerStatefulWidget {
   final Operator op;
   final int index;
+
+  /// Cross-axis count efectivo del grid (0 = sin información ⇒ el nombre se
+  /// decide solo por el ancho de la tile).
+  final int columns;
+
+  /// Token propio del tile (estable por elemento): sus imágenes lo usan como
+  /// scope y el dispose del tile libera solo lo pendiente de ESTE tile.
+  final Object? scope;
+
+  /// Prioridad inicial en la cola (visible en viewport, prefetch en
+  /// cacheExtent); el scroll la corrige.
+  final ImageFetchPriority priority;
 
   const OperatorContainer({
     super.key,
     required this.index,
     required this.op,
+    this.columns = 0,
+    this.scope,
+    this.priority = ImageFetchPriority.visible,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final String ghAvatarLink =
-        '$kAvatarRepo/${op.id}${opIdMustHaveE2avatar.contains(op.id) ? '_2' : ''}.png';
+  ConsumerState<OperatorContainer> createState() => _OperatorContainerState();
+}
+
+class _OperatorContainerState extends ConsumerState<OperatorContainer> {
+  @override
+  void dispose() {
+    final Object? token = widget.scope;
+    if (token != null) {
+      ImageFetchRegistry.instance.unregisterTile(token);
+      // Posponer la cancelación al final del frame permite que los `resolve()`
+      // del mismo frame (p. ej. la cabecera con la URL compartida) registren
+      // su interés antes de vaciar el scope.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ImageFetchQueue.instance.releaseScope(token);
+      });
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Operator op = widget.op;
+    final int columns = widget.columns;
+    final Object? tileScope = widget.scope;
+
+    final String ghAvatarLink = operatorAvatarUrl(op.id);
     final String ghPotraitLink =
         '$kPortraitRepo/${op.id}${opIdMustHaveE2Portrait.contains(op.id) ? '_2' : '_1'}.png';
 
@@ -57,15 +92,37 @@ class OperatorContainer extends ConsumerWidget {
     String imgLink = switch (opDisplay) {
       OperatorDisplayMode.avatar => ghAvatarLink,
       OperatorDisplayMode.portrait => ghPotraitLink,
+      // En splash este enlace no se usa: el fallback ≤3★ pinta la skin por
+      // defecto. El case se mantiene por exhaustividad.
+      OperatorDisplayMode.splash => ghPotraitLink,
     };
 
+    // Arte Elite 2: `displaySkin.skinGroupId == 'ILLUST_2'` → skinGroupId
+    // raíz → respaldo por id (`illust_{id}_2`). Sin E2 (≤3★) ⇒ null y se usa
+    // el arte de la skin por defecto.
+    final bool isSplash = opDisplay == OperatorDisplayMode.splash;
+    String? e2IllustId;
+    String? illustPatternId;
+    if (isSplash) {
+      for (final skin in op.skinsList) {
+        final Object? illust = skin['illustId'];
+        if (illust is! String) continue;
+        final Object? display = skin['displaySkin'];
+        final Object? displayGroup = display is Map ? display['skinGroupId'] : null;
+        if (displayGroup == 'ILLUST_2' || skin['skinGroupId'] == 'ILLUST_2') {
+          e2IllustId = illust;
+          break;
+        }
+        if (illust == 'illust_${op.id}_2') illustPatternId = illust;
+      }
+    }
+    // Mismo filename/URL que `art_page.dart` ⇒ la card comparte caché (HTTP y
+    // disco) con la pestaña Art.
+    final String? e2ArtId = (e2IllustId ?? illustPatternId)?.replaceFirst('illust_', '');
+
     void openOperatorInfo(Operator currOp) async {
-      FilterTag? filter = await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => OperatorInfoSkeletonPage(
-            operator: currOp,
-          ),
-        ),
+      FilterTag? filter = await context.push<FilterTag>(
+        '/operators/${currOp.id}',
       );
       if (filter != null) {
         ref.read(operatorSearchProvider.notifier)
@@ -116,6 +173,199 @@ class OperatorContainer extends ConsumerWidget {
       _ => 16.0,
     };
 
+    // Splash: arte E2 o, en ≤3★, arte de la skin por defecto, con contain +
+    // center y sin zoom (arte entero en el tile 3:4; huecos laterales
+    // aceptados).
+    final Widget imageChild;
+    String mainImageUrl;
+    if (!isSplash) {
+      mainImageUrl = imgLink;
+      final String cacheFilename = opDisplay == OperatorDisplayMode.avatar
+          ? operatorAvatarCacheFilename(op.id)
+          : '${op.id}_dl${OperatorDisplayMode.portrait.index.toString()}.png';
+      imageChild = StoredCustomImage(
+        key: ValueKey(cacheFilename),
+        filename: cacheFilename,
+        type: CacheType.operatorAvatar,
+        imageUrl: mainImageUrl,
+        fit: BoxFit.fitWidth,
+        // El tile nunca se ve a tamaño completo; Art sí usa alta calidad.
+        quality: FilterQuality.low,
+        scope: tileScope,
+        priority: widget.priority,
+        // Placeholder para offline/404; online se modula a transparente.
+        placeholder: const AssetImage('assets/placeholders/avatar.png'),
+        placeholderColor: Colors.transparent,
+        placeholderColorBlendMode: BlendMode.modulate,
+        placeholderOnError: false,
+      );
+    } else if (e2ArtId != null) {
+      mainImageUrl = '$kArtRepo/$e2ArtId.png'.githubEncode();
+      imageChild = StoredCustomImage(
+        key: ValueKey('${op.id}_$e2ArtId.png'),
+        filename: '${op.id}_$e2ArtId.png',
+        type: CacheType.operatorArt,
+        imageUrl: mainImageUrl,
+        quality: FilterQuality.low,
+        scope: tileScope,
+        priority: widget.priority,
+        fit: BoxFit.contain,
+        alignment: Alignment.center,
+        placeholder: const AssetImage('assets/placeholders/avatar.png'),
+        placeholderColor: Colors.transparent,
+        placeholderColorBlendMode: BlendMode.modulate,
+        placeholderOnError: false,
+      );
+    } else {
+      // Skin por defecto: índice 0 de skinsList (igual que `art_page.dart` ⇒
+      // comparte caché con la pestaña Art); respaldo `{id}_1`.
+      final Object? firstIllust = op.skinsList.isNotEmpty ? op.skinsList[0]['illustId'] : null;
+      final String defaultArtId =
+          (firstIllust is String ? firstIllust : 'illust_${op.id}_1').replaceFirst('illust_', '');
+      mainImageUrl = '$kArtRepo/$defaultArtId.png'.githubEncode();
+      imageChild = StoredCustomImage(
+        key: ValueKey('${op.id}_$defaultArtId.png'),
+        filename: '${op.id}_$defaultArtId.png',
+        type: CacheType.operatorArt,
+        imageUrl: mainImageUrl,
+        quality: FilterQuality.low,
+        scope: tileScope,
+        priority: widget.priority,
+        fit: BoxFit.contain,
+        alignment: Alignment.center,
+        placeholder: const AssetImage('assets/placeholders/avatar.png'),
+        placeholderColor: Colors.transparent,
+        placeholderColorBlendMode: BlendMode.modulate,
+        placeholderOnError: false,
+      );
+    }
+
+    final tileImage = Hero(
+      tag: op.id,
+      child: imageChild,
+    );
+
+    final styleColors = ref.watch(styleProvider).colors;
+    final String classIcon = 'assets/classes/class_${op.profession.toLowerCase()}.png';
+    final String subIcon = 'assets/subclasses/sub_${op.subProfessionId.toLowerCase()}_icon.png';
+    // URL de red compartida entre tiles: se registra para repriorizarla por
+    // scroll y se libera con el scope del tile.
+    final String subIconUrl =
+        '$kSubProfessionIconRepo/sub_${op.subProfessionId.toLowerCase()}_icon.png'
+            .githubEncode();
+
+    // Barra inferior splash: scrim + fila de datos; se degrada a solo nombre
+    // en tiles estrechas o compact y se oculta con `searchDelegate > 4`. El
+    // chip de posición usa ancho fijo para no desbordar con texto grande.
+    final Widget splashBottomBar = Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Visibility(
+        visible: searchDelegate <= 4,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color.fromARGB(0, 0, 0, 0), Color.fromARGB(165, 0, 0, 0)],
+              stops: [0, 1],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final bool fullInfo = !context.isCompact && constraints.maxWidth >= 200;
+              const TextStyle nameStyle = TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                shadows: [Shadow(blurRadius: 1.5)],
+              );
+
+              final Widget info = fullInfo
+                  ? Row(
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (int i = 0; i < op.rarity; i++)
+                              Icon(Icons.star_rounded, size: 13, color: rarityColors[op.rarity]),
+                          ],
+                        ),
+                        const SizedBox(width: 6),
+                        Image.asset(classIcon, width: 16, height: 16),
+                        const SizedBox(width: 4),
+                        AssetService.assetSet.contains(subIcon)
+                            ? Image.asset(subIcon, width: 16, height: 16)
+                            : StoredFadeInImage(
+                                filename:
+                                    'sub_${op.subProfessionId.toLowerCase()}_icon.png',
+                                imageUrl: subIconUrl,
+                                width: 16,
+                                height: 16,
+                                scope: tileScope,
+                                priority: widget.priority,
+                              ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: op.position == 'RANGED'
+                                  ? styleColors.yellow
+                                  : styleColors.red,
+                            ),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            op.position.toLowerCase().capitalize(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            // Ancho fijo: no escala con el sistema para no
+                            // desbordar la fila.
+                            textScaler: TextScaler.noScaling,
+                            style: const TextStyle(color: Colors.white, fontSize: 10),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            op.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: nameStyle,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      op.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: nameStyle,
+                    );
+
+              return Padding(
+                padding: EdgeInsets.fromLTRB(6, fullInfo ? 8 : 6, 6, fullInfo ? 4 : 3),
+                child: info,
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    // Registro token ↔ índice ↔ URLs: el grid reprioriza por scroll/reshape y
+    // la ruta vacía el scope al salir. Idempotente por rebuild.
+    if (tileScope != null) {
+      ImageFetchRegistry.instance.registerTile(
+        tileScope,
+        index: widget.index,
+        urls: [mainImageUrl, subIconUrl],
+      );
+    }
+
     return Container(
       margin: const EdgeInsets.all(4.0),
       decoration: BoxDecoration(
@@ -158,64 +408,66 @@ class OperatorContainer extends ConsumerWidget {
         child: Stack(
           alignment: Alignment.bottomCenter,
           children: [
-            Hero(
-              tag: op.id,
-              child: StoredCustomImage(
-                key: ValueKey('${op.id}_dl${opDisplay.index.toString()}.png'),
-                filename: '${op.id}_dl${opDisplay.index.toString()}.png',
-                type: CacheType.operatorAvatar,
-                imageUrl: imgLink,
-                fit: BoxFit.fitWidth,
-              ),
-            ),
+            // El tile nace con constraints tight y crece con la ventana: con
+            // constraints loose RenderImage no escala y deja el contenedor
+            // vacío en ventanas anchas. En compact la caja es menor que el
+            // intrinsic, así que el resultado no cambia.
+            // Splash siempre llena la tile; en compact se conserva el layout
+            // original de los demás modos.
+            if (isSplash)
+              Positioned.fill(child: tileImage)
+            else if (context.isCompact)
+              tileImage
+            else
+              Positioned.fill(child: tileImage),
             Positioned.fill(
               child: Visibility(
-                visible: searchDelegate <= 4,
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Color.fromARGB(0, 0, 0, 0),
-                        Color.fromARGB(100, 0, 0, 0),
-                      ],
-                      stops: [0.6, 1],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                  ),
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 1.5, left: 4, right: 4),
-                      child: Text(
-                        op.name,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        textScaler: op.name.length > 7
-                            // ignore: deprecated_member_use
-                            ? TextScaler.linear(
-                                // ignore: deprecated_member_use
-                                (MediaQuery.textScalerOf(context).textScaleFactor -
-                                        (op.name.length - 7) / 100) *
-                                    (3 / searchDelegate),
-                              )
-                            // ignore: deprecated_member_use
-                            : TextScaler.linear(
-                                // ignore: deprecated_member_use
-                                MediaQuery.textScalerOf(context).textScaleFactor *
-                                    (3 / searchDelegate),
+                visible: !isSplash,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Nombre visible si hay ≤4 columnas o la tile mide al
+                    // menos 100 px; splash gobierna su propia barra.
+                    final bool showName =
+                        (columns > 0 && columns <= 4) || constraints.maxWidth >= 100;
+                    return Visibility(
+                      visible: showName,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Color.fromARGB(0, 0, 0, 0),
+                              Color.fromARGB(140, 0, 0, 0),
+                            ],
+                            stops: [0.6, 1],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
+                        ),
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 1.5, left: 4, right: 4),
+                            child: Text(
+                              op.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                shadows: [Shadow(blurRadius: 1.5)],
                               ),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          shadows: [Shadow(blurRadius: 1.5)],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
+            if (isSplash) splashBottomBar,
             if (showFavoriteBadge && isFavorite)
               Positioned(
                 top: 4,

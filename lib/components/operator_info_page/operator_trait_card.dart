@@ -2,11 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:network_to_file_image/network_to_file_image.dart';
 import 'package:sagahelper/components/shimmer_loading_mask.dart';
 import 'package:sagahelper/core/asset_service.dart';
+import 'package:sagahelper/core/cached_image_provider.dart';
 import 'package:sagahelper/core/global_data.dart';
-import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
 import 'package:sagahelper/providers/operator_context_provider.dart';
 import 'package:sagahelper/providers/style_provider.dart';
@@ -54,9 +53,6 @@ class TraitCard extends ConsumerWidget {
     return FutureBuilder(
       future: compute(computeTraitText, [operator, elite]),
       builder: (context, snapshot) {
-        final cacheFile = LocalDataManager.localCacheFile(
-          "sub_${operator.subProfessionId.toLowerCase()}_icon.png",
-        );
         return _TraitCard(
           label: Text(
             '${operator.professionString} - ${operator.subProfessionString}',
@@ -67,14 +63,12 @@ class TraitCard extends ConsumerWidget {
           ),
           avatar: AssetService.assetSet.contains(subIconAsset)
               ? AssetImage(subIconAsset)
-              : (!isConnected)
-                  ? (cacheFile.existsSync()
-                      ? FileImage(cacheFile)
-                      : const AssetImage('assets/placeholders/original.png'))
-                  : NetworkToFileImage(
-                      file: cacheFile,
-                      url: subIconNetwork,
-                    ),
+              : cachedImageProvider(
+                  subIconNetwork,
+                  filename:
+                      "sub_${operator.subProfessionId.toLowerCase()}_icon.png",
+                  connected: isConnected,
+                ),
           content: AnimatedSize(
             duration: const Duration(milliseconds: 150),
             curve: Curves.ease,

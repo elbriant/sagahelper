@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'package:sagahelper/core/operator_grid.dart';
+import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/models/config/config_manager.dart';
 import 'package:sagahelper/models/config/types.dart';
 import 'package:sagahelper/providers/config_provider.dart';
@@ -13,9 +17,40 @@ class OpRouteFiltersAppareance extends ConsumerWidget {
       ref.read(configProvider.notifier).updateSettings(ConfigKeys.operatorDisplayMode, mode);
     }
 
-    final currentSearchDelegate = ref.watch(configProvider.select((p) => p.operatorSearchDelegate));
     final currentSearchDisplay = ref.watch(configProvider.select((p) => p.operatorDisplayMode));
     final showFavoriteBadge = ref.watch(configProvider.select((p) => p.showFavoriteBadge));
+    // Columnas por modo desde la clave JSON `operatorGridColumnsByMode` (0 =
+    // Auto); rangos y fórmula viven en `core/operator_grid.dart`. La clave
+    // global antigua solo se conserva para migración.
+    final columnsByMode = ref.watch(configProvider.select((p) => p.operatorGridColumnsByMode));
+    final bool compact = context.isCompact;
+    final (int minCols, int maxCols) = operatorColumnsRange(currentSearchDisplay, compact);
+    // Una pref fuera de rango (editada a mano o tras cambiar de breakpoint)
+    // se clampa al rango vigente para que slider y grid coincidan.
+    final int rawPref = columnsByMode[currentSearchDisplay] ?? 0;
+    final bool isAuto = rawPref == 0;
+    final int shownCols = effectiveColumns(
+      mode: currentSearchDisplay,
+      compact: compact,
+      availableWidth: approxOperatorGridWidth(context),
+      pref: rawPref,
+    );
+
+    // Reescribe el mapa COMPLETO: los demás modos conservan su valor.
+    void saveColumns(int value) {
+      final Map<OperatorDisplayMode, int> updated = {
+        for (final MapEntry<OperatorDisplayMode, int> entry in columnsByMode.entries)
+          entry.key: entry.value,
+        currentSearchDisplay: value,
+      };
+      ref.read(configProvider.notifier).updateSettings(
+            ConfigKeys.operatorGridColumnsByMode,
+            jsonEncode({
+              for (final MapEntry<OperatorDisplayMode, int> entry in updated.entries)
+                entry.key.name: entry.value,
+            }),
+          );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,9 +73,18 @@ class OpRouteFiltersAppareance extends ConsumerWidget {
                 selected: currentSearchDisplay == OperatorDisplayMode.portrait,
                 onSelected: (_) => setDisplayMode(OperatorDisplayMode.portrait),
               ),
+              // Splash 3:4 (también en compact); el índice va al final del
+              // enum para no cambiar las claves persistidas.
+              ChoiceChip(
+                label: const Text('Splash'),
+                selected: currentSearchDisplay == OperatorDisplayMode.splash,
+                onSelected: (_) => setDisplayMode(OperatorDisplayMode.splash),
+              ),
             ],
           ),
         ),
+        // Slider con el rango vigente del modo + chip Auto (0). Con Auto
+        // activo muestra el valor efectivo; arrastrarlo lo vuelve manual.
         Row(
           mainAxisSize: MainAxisSize.max,
           children: [
@@ -51,18 +95,42 @@ class OpRouteFiltersAppareance extends ConsumerWidget {
             Expanded(
               flex: 7,
               child: Center(
-                child: Slider(
-                  min: 2,
-                  max: 5,
-                  divisions: 3,
-                  value: currentSearchDelegate.toDouble(),
-                  label: currentSearchDelegate.toStringAsFixed(0),
-                  onChanged: (value) {
-                    ref
-                        .read(configProvider.notifier)
-                        .updateSettings(ConfigKeys.operatorSearchDelegate, value.toInt());
-                  },
-                  allowedInteraction: SliderInteraction.tapAndSlide,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('$minCols'),
+                    Expanded(
+                      child: Slider(
+                        value: shownCols.toDouble(),
+                        min: minCols.toDouble(),
+                        max: maxCols.toDouble(),
+                        divisions: maxCols - minCols,
+                        label: isAuto ? 'Auto ($shownCols)' : '$shownCols',
+                        onChanged: (value) {
+                          saveColumns(
+                            clampOperatorColumns(currentSearchDisplay, compact, value.round()),
+                          );
+                        },
+                      ),
+                    ),
+                    Text('$maxCols'),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 72,
+                      child: Text(
+                        isAuto ? 'Auto ($shownCols)' : '$shownCols',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    ChoiceChip(
+                      label: const Text('Auto'),
+                      selected: isAuto,
+                      onSelected: (_) => saveColumns(0),
+                    ),
+                  ],
                 ),
               ),
             ),

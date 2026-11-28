@@ -3,13 +3,14 @@ import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:network_to_file_image/network_to_file_image.dart';
 import 'package:sagahelper/components/range_tile.dart';
 import 'package:sagahelper/components/shimmer_loading_mask.dart';
 import 'package:sagahelper/components/stat_tile.dart';
 import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/components/styled_buttons.dart';
+import 'package:sagahelper/core/cached_image_provider.dart';
 import 'package:sagahelper/core/global_data.dart';
+import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/models/operator.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
@@ -113,20 +114,15 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
 
   ImageProvider _getModIconImage(String typeIcon) {
     final isConnected = ref.read(effectiveIsConnectedProvider);
-    final cacheFile = LocalDataManager.localCacheFile(
-      '$typeIcon.png',
-      CacheType.moduleIcon,
-    );
     final url =
         '$kModIconRepo/${moduleNameExceptions.containsKey(typeIcon.toLowerCase()) ? moduleNameExceptions[typeIcon.toLowerCase()] : typeIcon.toLowerCase()}.png'
             .githubEncode();
-    if (!isConnected) {
-      if (cacheFile.existsSync()) {
-        return FileImage(cacheFile);
-      }
-      return const AssetImage('assets/placeholders/original.png');
-    }
-    return NetworkToFileImage(url: url, file: cacheFile);
+    return cachedImageProvider(
+      url,
+      filename: '$typeIcon.png',
+      type: CacheType.moduleIcon,
+      connected: isConnected,
+    );
   }
 
   void getModuleData() async {
@@ -357,11 +353,12 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
 
   void showModStory() async {
     await showModalBottomSheet<void>(
-      constraints: BoxConstraints.loose(
-        Size(
-          MediaQuery.of(context).size.width,
-          MediaQuery.of(context).size.height * 0.75,
-        ),
+      // Non-compact (R4): sheets are capped at 720 px and centered.
+      constraints: BoxConstraints(
+        maxWidth: context.isCompact
+            ? MediaQuery.sizeOf(context).width
+            : 720,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.75,
       ),
       enableDrag: true,
       showDragHandle: true,

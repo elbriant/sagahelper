@@ -2,16 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gradient_borders/box_borders/gradient_box_border.dart';
 import 'package:sagahelper/components/home/home_title.dart';
+import 'package:sagahelper/core/freeze_probe.dart';
 import 'package:sagahelper/components/popup_dialog.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/style_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
 import 'package:styled_text/styled_text.dart';
 
-/// this may change one day
-/// but by the time it happens ill update manually
-/// better than having to cache an entire file
-/// just to get the stages available on the weekly open stages
+// Weekly supply stages kept client-side so the full stage table doesn't have
+// to be cached just for the open-stage schedule.
 const List<MapEntry<String, Map<String, dynamic>>> stages = [
   MapEntry("weekly_1", {
     "name": "Solid Defense",
@@ -138,8 +137,14 @@ class HomeUnlockedToday extends ConsumerWidget {
     return isCurrentlyActive;
   }
 
+  static bool _ph = false;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!_ph) {
+      _ph = true;
+      FreezeProbe.phase('hu:build1');
+    }
     final stageTable = ref.read(cacheProvider).cachedStageTable;
     final bool specialOpen = getSpecialOpen(stageTable);
 

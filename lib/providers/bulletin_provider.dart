@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:sagahelper/core/freeze_probe.dart';
+import 'package:sagahelper/core/net.dart';
 import 'package:sagahelper/models/bulletin.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
@@ -34,21 +36,27 @@ Future<BulletinMeta?> fetchBulletinList(Server server) async {
   final url = _bulletinListUrls[server];
   if (url == null) return null;
 
-  try {
-    final response = await http.get(
+  // Sin catch a propósito: si la red agota los reintentos el error llega a
+  // `bulletinProvider` como AsyncError; un try/catch que trague el fallo deja
+  // el provider en `loading` (spinner eterno en Home). La UI ya trata `error`.
+  final response = await withRetry(
+    () => http.get(
       Uri.parse(url),
       headers: _defaultHeaders,
-    );
+    ),
+    timeout: kNetDataTimeout,
+    retries: kNetDataRetries,
+    backoff: kNetDataBackoff,
+    url: url,
+  );
 
-    if (response.statusCode != 200) return null;
+  if (response.statusCode != 200) return null;
 
-    final data = json.decode(response.body) as Map<String, dynamic>;
-    if (data['status'] != 0) return null;
+  FreezeProbe.phase('bl:decode');
+  final data = json.decode(response.body) as Map<String, dynamic>;
+  if (data['status'] != 0) return null;
 
-    return BulletinMeta.fromJson(data);
-  } catch (_) {
-    return null;
-  }
+  return BulletinMeta.fromJson(data);
 }
 
 Future<Bulletin?> fetchBulletinDetail(String cid, Server server) async {
@@ -56,9 +64,17 @@ Future<Bulletin?> fetchBulletinDetail(String cid, Server server) async {
   if (baseUrl == null) return null;
 
   try {
-    final response = await http.get(
-      Uri.parse('$baseUrl/$cid'),
-      headers: _defaultHeaders,
+    // El catch degrada a "detalle vacío" sin tumbar los bulletins que sí
+    // cargan.
+    final response = await withRetry(
+      () => http.get(
+        Uri.parse('$baseUrl/$cid'),
+        headers: _defaultHeaders,
+      ),
+      timeout: kNetDataTimeout,
+      retries: kNetDataRetries,
+      backoff: kNetDataBackoff,
+      url: '$baseUrl/$cid',
     );
 
     if (response.statusCode != 200) return null;
@@ -95,15 +111,19 @@ Future<List<Bulletin>> _enrichBulletins(
 }
 
 final bulletinProvider = FutureProvider<BulletinMeta?>((ref) async {
+  FreezeProbe.phase('bl:enter');
   final hasConnection = ref.watch(effectiveIsConnectedProvider);
   if (!hasConnection) return null;
 
   final currentServer = ref.watch(configProvider.select((p) => p.currentServer));
 
+  FreezeProbe.phase('bl:fetch');
   final meta = await fetchBulletinList(currentServer);
   if (meta == null) return null;
 
+  FreezeProbe.phase('bl:enrich');
   final enriched = await _enrichBulletins(meta.list, currentServer);
+  FreezeProbe.phase('bl:done');
 
   return BulletinMeta(
     list: enriched,

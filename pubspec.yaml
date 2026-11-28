@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
 
   # local packages
   #flowder: ^0.2.0
@@ -46,6 +48,7 @@ dependencies:
   glass_kit: ^4.0.1
   google_fonts: ^6.2.1
   http: ^1.2.2
+  web: ^1.1.1
   transparent_image: ^2.0.1
   animations: ^2.0.11
   path_provider: ^2.1.4

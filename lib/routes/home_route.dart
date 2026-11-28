@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sagahelper/components/home/home_announcements.dart';
 import 'package:sagahelper/components/home/home_main_widget.dart';
 import 'package:sagahelper/components/home/home_orundum.dart';
 import 'package:sagahelper/components/home/home_unlocked_today.dart';
+import 'package:sagahelper/components/skeleton/constrained_content.dart';
+import 'package:sagahelper/core/freeze_probe.dart';
 import 'package:sagahelper/core/notification_service.dart';
 import 'package:sagahelper/models/config/config_manager.dart';
 import 'package:sagahelper/models/server_state.dart' show DataState;
@@ -30,10 +33,12 @@ class _HomePageState extends ConsumerState<HomePage> {
   late DateTime serverCurrentDatetime;
   late Timer timer;
   late DateTime resetTime;
+  bool _buildLogged = false;
 
   @override
   void initState() {
     super.initState();
+    FreezeProbe.phase('home:init');
 
     _getServerTime();
     resetTime = getResetTime();
@@ -41,14 +46,30 @@ class _HomePageState extends ConsumerState<HomePage> {
     timer = Timer.periodic(const Duration(seconds: 1), (Timer t) => _getServerTime());
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      FreezeProbe.phase('home:postframe');
       requestNotification();
+      if (kIsWeb) {
+        // En web la carga de gamedata es automática y este widget puede
+        // remontarse al volver a Home sin otro cambio de conectividad:
+        // reintentar al montar. `flagFirstTimeCheck` evita duplicarlo.
+        checkServer().then((didCheck) {
+          // Cachear solo si la comprobación terminó: si retornó temprano, el
+          // otro encadenamiento se encarga y se evita solapar el prefetch con
+          // `deleteServer` de la descarga automática.
+          if (didCheck) _cacheDependencies();
+        });
+      }
     });
 
     ref.listenManual(
       effectiveIsConnectedProvider,
       (prev, next) {
         if (next) {
-          checkServer().then((_) => _cacheDependencies());
+          checkServer().then((didCheck) {
+            // En móvil cachear aunque no se comprueben versiones; en web solo
+            // tras una comprobación completa.
+            if (!kIsWeb || didCheck) _cacheDependencies();
+          });
           checkForUpdates();
         }
       },
@@ -115,6 +136,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (ref.read(cacheProvider).cachedStageTable.isNotNull) {
       return;
     }
+    FreezeProbe.phase('home:cacheDeps');
     ref.read(cacheProvider.notifier).cacheHomeDependecies();
   }
 
@@ -131,44 +153,86 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
   }
 
-  Future<void> checkServer() async {
+  Future<bool> checkServer() async {
     final shouldCheckUpdate = ref.read(configProvider).checkGamedataUpdatesOnStart;
     final hasConnection = ref.read(effectiveIsConnectedProvider);
-    if (flagFirstTimeCheck || !shouldCheckUpdate || !hasConnection) return;
+    if (flagFirstTimeCheck || !hasConnection) return false;
+    // En web no hay gestor de descarga manual de gamedata: si faltan datos se
+    // cargan solos aunque "check for updates on start" esté desactivado (ese
+    // ajuste solo rige la comprobación de versiones, que en móvil sí tiene su
+    // gestor manual).
+    if (!kIsWeb && !shouldCheckUpdate) return false;
     flagFirstTimeCheck = true;
+    FreezeProbe.phase('home:check');
 
     final taskId = ref.read(taskerProvider.notifier).addTask('Checking gamedata...');
-    await Future.delayed(const Duration(seconds: 1));
-    final hasAllFiles = await ref.read(currentServerNotifierProvider).existFiles();
-
-    final server = ref.read(currentServerStateProvider);
-
-    if (server.version.isNull || !hasAllFiles) {
+    // La tarea siempre termina (éxito o error); el flag evita retirarla dos
+    // veces.
+    var taskRemovalScheduled = false;
+    void finishTask(String message) {
+      FreezeProbe.phase('home:finish');
+      taskRemovalScheduled = true;
       ref.read(taskerProvider.notifier)
-        ..updateTask(taskId, 'Downloading gamedata...')
+        ..updateTask(taskId, message)
         ..timedRemoveTask(taskId);
-      await ref.read(currentServerNotifierProvider).downloadLastest();
-    } else {
-      ref.read(taskerProvider.notifier).updateTask(taskId, 'Checking gamedata updates...');
-      await ref.read(currentServerNotifierProvider).refresh();
-      bool lastAvailable = ref.read(currentServerStateProvider).state == DataState.hasUpdate;
-      if (lastAvailable) {
-        // ask if update
-        final currentVersion = ref.read(currentServerStateProvider).version;
-        final lastestVersion = await ref.read(currentServerNotifierProvider).fetchLastestVersion();
+    }
 
-        ref.read(taskerProvider.notifier)
-          ..updateTask(taskId, 'There is a game data update...')
-          ..timedRemoveTask(taskId);
-        ref.read(notificationProvider).showNotification(
-              title: 'Game data update',
-              body: 'Current version: $currentVersion / Last version: $lastestVersion',
-              payload: NotificationPayloads.serverUpdate.payload,
-            );
+    try {
+      FreezeProbe.phase('home:delay');
+      await Future.delayed(const Duration(seconds: 1));
+      FreezeProbe.phase('home:exist');
+      final hasAllFiles = await ref.read(currentServerNotifierProvider).existFiles();
+
+      final server = ref.read(currentServerStateProvider);
+
+      if (server.version.isNull || !hasAllFiles) {
+        finishTask('Downloading gamedata...');
+        FreezeProbe.phase('home:dl');
+        await ref.read(currentServerNotifierProvider).downloadLastest();
+      } else if (!shouldCheckUpdate) {
+        // Solo web llega aquí: datos completos y sin comprobación de versiones
+        // → nada que hacer.
+        finishTask('All good! ≧◡≦');
       } else {
+        ref.read(taskerProvider.notifier).updateTask(taskId, 'Checking gamedata updates...');
+        FreezeProbe.phase('home:refresh');
+        await ref.read(currentServerNotifierProvider).refresh();
+        FreezeProbe.phase('home:after-refresh');
+        bool lastAvailable = ref.read(currentServerStateProvider).state == DataState.hasUpdate;
+        if (lastAvailable) {
+          if (kIsWeb) {
+            // web: sin notificaciones nativas → actualizar automáticamente
+            finishTask('There is a game data update...');
+            await ref.read(currentServerNotifierProvider).downloadLastest();
+          } else {
+            final currentVersion = ref.read(currentServerStateProvider).version;
+            final lastestVersion =
+                await ref.read(currentServerNotifierProvider).fetchLastestVersion();
+
+            finishTask('There is a game data update...');
+            ref.read(notificationProvider).showNotification(
+                  title: 'Game data update',
+                  body: 'Current version: $currentVersion / Last version: $lastestVersion',
+                  payload: NotificationPayloads.serverUpdate.payload,
+                );
+          }
+        } else {
+          finishTask('All good! ≧◡≦');
+        }
+      }
+      return true;
+    } catch (_) {
+      // El fallo se reporta en la tarea (finally) y se permite un nuevo
+      // intento en el próximo cambio de conectividad.
+      flagFirstTimeCheck = false;
+      return false;
+    } finally {
+      // Red de seguridad: si ninguna rama programó la retirada, marcar la
+      // tarea en error y retirarla.
+      if (!taskRemovalScheduled) {
         ref.read(taskerProvider.notifier)
-          ..updateTask(taskId, 'All good! ≧◡≦')
-          ..timedRemoveTask(taskId);
+          ..updateTask(taskId, 'Failed to check gamedata')
+          ..timedRemoveTask(taskId, seconds: 3);
       }
     }
   }
@@ -183,6 +247,10 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_buildLogged) {
+      _buildLogged = true;
+      FreezeProbe.phase('home:build1');
+    }
     final translucentUi = ref.watch(configProvider.select((p) => p.useTranslucentUi));
 
     final children = [
@@ -218,15 +286,26 @@ class _HomePageState extends ConsumerState<HomePage> {
             : null,
         elevation: 0,
       ),
-      body: ListView.builder(
-        padding: EdgeInsets.fromLTRB(
-          16.0,
-          MediaQuery.paddingOf(context).top + AppBar().preferredSize.height + 16.0,
-          16.0,
-          MediaQuery.paddingOf(context).bottom + 24.0,
+      // Contenido acotado y centrado en ventanas anchas.
+      body: ConstrainedContent(
+        maxWidth: 1100,
+        // El Builder evalúa el padding DENTRO del body: solo ahí Scaffold
+        // infla paddingOf.top con la altura de la appbar; en build es solo el
+        // inset del sistema (0 en web).
+        child: Builder(
+          builder: (context) => ListView.builder(
+            padding: EdgeInsets.fromLTRB(
+              16.0,
+              // paddingOf.top ya incluye la altura de la appbar
+              // (extendBodyBehindAppBar): no sumar preferredSize.
+              MediaQuery.paddingOf(context).top + 16.0,
+              16.0,
+              MediaQuery.paddingOf(context).bottom + 24.0,
+            ),
+            itemCount: children.length,
+            itemBuilder: (context, index) => children[index],
+          ),
         ),
-        itemCount: children.length,
-        itemBuilder: (context, index) => children[index],
       ),
     );
   }

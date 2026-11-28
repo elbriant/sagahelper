@@ -1,6 +1,7 @@
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:sagahelper/main.dart' show systemAccentAvailable;
 import 'package:system_theme/system_theme.dart';
 
 const pdsurfaceContainer = Color(0xFF0C0C0C);
@@ -130,14 +131,23 @@ final CustomTheme dynamicTheme = CustomTheme(
     colorScheme: ColorScheme.fromSeed(
       seedColor: SystemTheme.accentColor.accent,
       brightness: Brightness.light,
-      dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
+      // R16: si no hay accent del sistema (web: el load falla y la semilla se
+      // queda en grey, acromática), `vibrant` recupera el tono por defecto M3
+      // (azul); `monochrome` fuerza croma 0 => paleta blanco y negro.
+      // Con accent real (escritorio/móvil) se mantiene `vibrant` como siempre.
+      dynamicSchemeVariant: systemAccentAvailable
+          ? DynamicSchemeVariant.vibrant
+          : DynamicSchemeVariant.monochrome,
     ),
   ),
   rawDark: ThemeData(
     colorScheme: ColorScheme.fromSeed(
       seedColor: SystemTheme.accentColor.accent,
       brightness: Brightness.dark,
-      dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
+      // R16: igual que en light — monocromo B/N sin accent de sistema.
+      dynamicSchemeVariant: systemAccentAvailable
+          ? DynamicSchemeVariant.vibrant
+          : DynamicSchemeVariant.monochrome,
     ),
   ),
   bodyFontString: "Noto Sans Hatran",

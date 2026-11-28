@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 
 class RangeTile extends ConsumerWidget {
@@ -99,7 +100,15 @@ class RangeTile extends ConsumerWidget {
       alignment: Alignment.bottomCenter,
       children: [
         Container(
-          height: isSmall ? 90 : MediaQuery.sizeOf(context).width / 3,
+          // Compact keeps the original width/3 height (mobile parity); wider
+          // windows used to get viewport/3 (up to ~640dp tall on PC) inside a
+          // 120dp-wide box — a fixed reasonable height instead
+          // (responsive-ui.md Fase R2).
+          height: isSmall
+              ? 90
+              : context.isCompact
+                  ? MediaQuery.sizeOf(context).width / 3
+                  : 140,
           width: isSmall ? 90 : 120,
           margin: EdgeInsets.only(bottom: isSmall ? 12.0 : 8.0, top: isSmall ? 8.0 : 0.0),
           decoration: BoxDecoration(

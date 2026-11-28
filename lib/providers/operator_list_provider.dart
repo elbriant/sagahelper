@@ -4,14 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sagahelper/models/filters.dart';
 import 'package:sagahelper/models/operator.dart';
+import 'package:sagahelper/core/freeze_probe.dart';
+import 'package:sagahelper/core/net.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/favorites_provider.dart';
 import 'package:sagahelper/providers/operator_search_provider.dart';
 import 'package:sagahelper/providers/server_provider.dart';
 
-/// compute funcs should be global
-/// god helps you understanding this, my bad
+/// Debe ser top-level: se ejecuta en otro isolate vía `compute`.
 List<Operator> parseOperators(List<List<String>> input) {
   var operatorsparsed = (jsonDecode(input[0][0]) as Map<String, dynamic>);
   operatorsparsed.addEntries(
@@ -51,21 +52,43 @@ List<Operator> parseOperators(List<List<String>> input) {
   return opsLists;
 }
 
+/// Reintento de Riverpod compartido por los dos FutureProviders de la ficha.
+///
+/// * errores no transitorios → sin reintentos: `FormatException('Update
+///   gamedata')` (faltan archivos locales) y respuestas 4xx (repitirlas solo
+///   empeora el throttle),
+/// * el resto (timeout/red/5xx ya tratados por `withRetry`) → hasta 3
+///   reintentos con backoff 0,5 / 1 / 2 s, igual que el perfil datos.
+Duration? _netRetry(int retryCount, Object error) {
+  if (error is FormatException) return null;
+  if (error is NetException &&
+      error.kind == NetErrorKind.http &&
+      (error.statusCode ?? 500) < 500) {
+    return null;
+  }
+  if (retryCount >= 3) return null;
+  return Duration(milliseconds: 500 << retryCount);
+}
+
 final operatorListProvider = FutureProvider<List<Operator>>(
   (ref) async {
-    // we do this because we dont wanna depend on all the cache, just the ones related to operator data
+    // `select` acota la dependencia a los datos de operadores.
     final isCachedOperatorData = ref.watch(cacheProvider.select((p) => p.operatorDataCached));
     final cacheProv = ref.read(cacheProvider);
     final currentServerState = ref.watch(currentServerStateProvider);
     final currentServerNotifier = ref.read(currentServerNotifierProvider);
 
+    FreezeProbe.phase('op:enter');
+
     if (isCachedOperatorData &&
         currentServerState.server == cacheProv.cachedServer?.server &&
         currentServerState.version == cacheProv.cachedServer?.version) {
+      FreezeProbe.phase('op:cache-hit');
       return Future<List<Operator>>.value(cacheProv.cachedListOperator);
     }
 
     final bool checkfiles = await currentServerNotifier.existFiles(GameFile.kOpFiles);
+    FreezeProbe.phase('op:exist');
 
     if (!checkfiles) throw const FormatException('Update gamedata');
 
@@ -86,11 +109,11 @@ final operatorListProvider = FutureProvider<List<Operator>>(
     }
 
     final List<List<String>> input = [fileString, misc];
+    FreezeProbe.phase('op:files-read');
 
-    // Use the compute function to run parsing in a separate isolate.
     List<Operator> completedList = await compute(parseOperators, input);
+    FreezeProbe.phase('op:compute-done');
 
-    // you have to use the brain here, i was lazy
     ref.read(cacheProvider.notifier).update(
           (c) => c.copyWith(
             cachedListOperator: completedList,
@@ -109,10 +132,11 @@ final operatorListProvider = FutureProvider<List<Operator>>(
             cachedGachaTable: jsonDecode(misc[4]) as Map<String, dynamic>,
           ),
         );
+    FreezeProbe.phase('op:decodes-done');
 
     return completedList;
   },
-  retry: (retryCount, error) => null,
+  retry: _netRetry,
 );
 
 final filteredOperatorListProvider = FutureProvider<List<Operator>>(
@@ -123,11 +147,10 @@ final filteredOperatorListProvider = FutureProvider<List<Operator>>(
     final favoritePriority = ref.watch(configProvider.select((p) => p.favoritePriority));
     final favorites = ref.watch(favoritesProvider);
     final cacheProv = ref.read(cacheProvider);
+    FreezeProbe.phase('flt:wait-list');
     List<Operator> list = await ref.watch(operatorListProvider.future);
+    FreezeProbe.phase('flt:list-ready');
 
-    // filter first then sort
-
-    // filtering by text
     if (filteringProvider.isSearching && filteringProvider.searchFilterString != '') {
       list = list
           .where(
@@ -139,7 +162,6 @@ final filteredOperatorListProvider = FutureProvider<List<Operator>>(
           .toList();
     }
 
-    // filtering by rarity / class / subclass / etc
     if (filteringProvider.operatorFilters.isNotEmpty) {
       final whitelist = <FilterType, List<String>>{};
       final blacklist = <FilterType, List<String>>{};
@@ -171,8 +193,6 @@ final filteredOperatorListProvider = FutureProvider<List<Operator>>(
       list = list.where((op) {
         bool test = true;
 
-        // whitelist
-        // test must evalue true
         for (var rule in whitelist.entries) {
           switch (rule.key) {
             case FilterType.rarity:
@@ -223,8 +243,6 @@ final filteredOperatorListProvider = FutureProvider<List<Operator>>(
           if (test == false) break;
         }
 
-        // blacklist
-        // if test evaluate true, return false
         for (var rule in blacklist.entries) {
           switch (rule.key) {
             case FilterType.rarity:
@@ -285,20 +303,18 @@ final filteredOperatorListProvider = FutureProvider<List<Operator>>(
       }).toList();
     }
 
-    // sorting
     switch (sortingType) {
       case OperatorSortingType.rarity:
         list.sort((a, b) {
           int cmp = b.rarity.compareTo(a.rarity);
           if (cmp != 0) return cmp;
-          // subsorting is by "creation"
+          // Desempate por orden de creación (número del id).
           return int.parse(a.id.split('_')[1]).compareTo(int.parse(b.id.split('_')[1]));
         });
 
       case OperatorSortingType.alphabetical:
         list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
-      // creation is just take the id number the op has
       case OperatorSortingType.creation:
         list.sort(
           (a, b) => int.parse(a.id.split('_')[1]).compareTo(int.parse(b.id.split('_')[1])),
@@ -313,7 +329,8 @@ final filteredOperatorListProvider = FutureProvider<List<Operator>>(
       list = [...favOps, ...nonFavOps];
     }
 
+    FreezeProbe.phase('flt:done');
     return list;
   },
-  retry: (retryCount, error) => null,
+  retry: _netRetry,
 );

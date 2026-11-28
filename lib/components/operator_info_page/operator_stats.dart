@@ -45,6 +45,9 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 300), () {
+        // guard: the palette theme wrap in skeleton.dart remounts this subtree,
+        // so this State can be disposed before the delayed callback fires
+        if (!mounted) return;
         setState(() {
           loaded = true;
         });

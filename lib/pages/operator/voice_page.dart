@@ -260,8 +260,16 @@ class _VoicePageState extends ConsumerState<VoicePage>
       ),
       body: SingleChildScrollView(
         child: SafeArea(
-          child: Column(
-            children: List.generate(filteredCharWord.length + 2, (index) {
+          // Fase R8 (responsive-ui.md): la lista de voicelines se acota a 900
+          // en ventanas anchas en vez de estirarse a ancho completo. En
+          // compact el tope no se alcanza ⇒ layout idéntico (paridad P5).
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: SizedBox(
+                width: double.maxFinite,
+                child: Column(
+                  children: List.generate(filteredCharWord.length + 2, (index) {
               if (index == 0) {
                 return Card.filled(
                   margin: const EdgeInsets.symmetric(
@@ -340,7 +348,10 @@ class _VoicePageState extends ConsumerState<VoicePage>
                   },
                 ),
               );
-            }),
+                  }),
+                ),
+              ),
+            ),
           ),
         ),
       ),

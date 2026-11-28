@@ -18,6 +18,17 @@ class PersistentSettings {
 
   // Operator page related
   final int operatorSearchDelegate;
+
+  /// Columnas explícitas del grid de operators: 0 = Auto (fórmula por
+  /// breakpoint), 2–16 = manda el usuario. Sólo se conserva como origen de la
+  /// migración y para rollback.
+  final int operatorGridColumns;
+
+  /// Columnas del grid POR MODO, persistidas en 1 sola clave JSON
+  /// (`operatorGridColumnsByMode`, claves = nombre del enum, valores int):
+  /// 0 = Auto por modo; el rango vigente varía por modo y breakpoint
+  /// (ver `core/operator_grid.dart`).
+  final Map<OperatorDisplayMode, int> operatorGridColumnsByMode;
   final OperatorDisplayMode operatorDisplayMode;
   final OperatorSortingType operatorSortingType;
   final bool useOperatorSortingReversed;
@@ -54,6 +65,8 @@ class PersistentSettings {
     required this.homeCompactMode,
     this.nickname,
     required this.operatorSearchDelegate,
+    required this.operatorGridColumns,
+    required this.operatorGridColumnsByMode,
     required this.operatorDisplayMode,
     required this.operatorSortingType,
     required this.useOperatorSortingReversed,
@@ -81,6 +94,8 @@ class PersistentSettings {
     bool? homeCompactMode,
     String? nickname,
     int? operatorSearchDelegate,
+    int? operatorGridColumns,
+    Map<OperatorDisplayMode, int>? operatorGridColumnsByMode,
     OperatorDisplayMode? operatorDisplayMode,
     OperatorSortingType? operatorSortingType,
     bool? useOperatorSortingReversed,
@@ -108,6 +123,11 @@ class PersistentSettings {
       nickname: nickname ?? this.nickname,
       operatorSearchDelegate:
           operatorSearchDelegate ?? this.operatorSearchDelegate,
+      operatorGridColumns: operatorGridColumns ?? this.operatorGridColumns,
+      // Copia del mapa: nunca compartir la referencia mutable entre instancias
+      // de ajustes.
+      operatorGridColumnsByMode:
+          Map.of(operatorGridColumnsByMode ?? this.operatorGridColumnsByMode),
       operatorDisplayMode: operatorDisplayMode ?? this.operatorDisplayMode,
       operatorSortingType: operatorSortingType ?? this.operatorSortingType,
       useOperatorSortingReversed:

@@ -1,21 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flowder/flowder.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:network_to_file_image/network_to_file_image.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/components/styled_buttons.dart';
 import 'package:sagahelper/components/traslucent_ui.dart';
+import 'package:sagahelper/core/cached_image_provider.dart';
 import 'package:sagahelper/core/global_data.dart';
+import 'package:sagahelper/components/skeleton/chrome_state.dart';
 import 'package:sagahelper/core/navigation_service.dart';
+import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/core/snack_bar_service.dart';
+import 'package:sagahelper/core/user_download.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'dart:developer' as dev;
 import 'package:sagahelper/models/operator.dart';
@@ -23,6 +29,7 @@ import 'package:sagahelper/core/notification_service.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
 import 'package:sagahelper/providers/style_provider.dart';
+import 'package:sagahelper/pages/operator/skeleton.dart' show fichaGoBack;
 import 'package:sagahelper/utils/extensions.dart';
 import 'package:styled_text/styled_text.dart';
 
@@ -81,19 +88,11 @@ class _ArtPageState extends ConsumerState<ArtPage> {
     final isConnected = ref.read(effectiveIsConnectedProvider);
     String opSkinId = (widget.operator.skinsList[index]['illustId'] as String)
         .replaceFirst('illust_', '');
-    final cacheFile = LocalDataManager.localCacheFile(
-      '${widget.operator.id}_$opSkinId.png',
-      CacheType.operatorArt,
-    );
-    if (!isConnected) {
-      if (cacheFile.existsSync()) {
-        return FileImage(cacheFile);
-      }
-      return const AssetImage('assets/placeholders/original.png');
-    }
-    return NetworkToFileImage(
-      url: getImageLink(index),
-      file: cacheFile,
+    return cachedImageProvider(
+      getImageLink(index),
+      filename: '${widget.operator.id}_$opSkinId.png',
+      type: CacheType.operatorArt,
+      connected: isConnected,
     );
   }
 
@@ -121,16 +120,30 @@ class _ArtPageState extends ConsumerState<ArtPage> {
   }
 
   void downloadArt() async {
-    Navigator.pop(context);
-
     if (!ref.read(effectiveIsConnectedProvider)) {
       SnackBarService.showSnackBar('No internet connection', type: SnackBarType.failure);
       return;
     }
 
-    // this download may or may not work as i currently can't test
-    // downloading for API >= 29 doesn't require permissons (Android provides permissons for shared media)
-    // downloading for API < 29 does requires permissons and hopefully the line below provides it
+    final String skin = (widget.operator.skinsList[selectedIndex]['illustId'] as String)
+        .replaceFirst('illust_', '');
+    // La URL con subcarpeta ('$kArtRepo/${operator.id}/...') da 404 en
+    // sagapi-assets; se descarga la misma URL que se muestra en pantalla.
+    final String link = getImageLink(selectedIndex);
+
+    if (kIsWeb) {
+      // Web: Blob + <a download>; no hay filesystem, DeviceInfo, permisos ni
+      // notificaciones nativas.
+      final bool ok = await saveUrlToDownloads(link, '$skin.png');
+      SnackBarService.showSnackBar(
+        ok ? '$skin.png saved' : 'Download failed',
+        type: ok ? SnackBarType.success : SnackBarType.failure,
+      );
+      return;
+    }
+
+    // Android 29+ no necesita permiso de almacenamiento para medios
+    // compartidos; las versiones anteriores sí.
     var sdkApi = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
     if (sdkApi < 29) {
       Permission.storage.request();
@@ -147,10 +160,6 @@ class _ArtPageState extends ConsumerState<ArtPage> {
       ongoing: true,
       indeterminate: true,
     );
-
-    final String skin = (widget.operator.skinsList[selectedIndex]['illustId'] as String)
-        .replaceFirst('illust_', '');
-    final String link = '$kArtRepo/${widget.operator.id}/$skin.png'.githubEncode();
 
     final downloaderUtils = DownloaderUtils(
       progressCallback: (current, total) {
@@ -186,17 +195,17 @@ class _ArtPageState extends ConsumerState<ArtPage> {
 
   void showSkinInfo() async {
     await showModalBottomSheet<void>(
-      constraints: BoxConstraints.loose(
-        Size(
-          MediaQuery.of(context).size.width,
-          MediaQuery.of(context).size.height * 0.75,
-        ),
+      constraints: BoxConstraints(
+        maxWidth: context.isCompact
+            ? MediaQuery.sizeOf(context).width
+            : 720,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.75,
       ),
       enableDrag: true,
       showDragHandle: true,
       isScrollControlled: true,
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext sheetContext) {
         return Consumer(
           builder: (context, ref, child) {
             final Map skinInfo = widget.operator.skinsList[selectedIndex];
@@ -294,7 +303,10 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                           IconButtonStyled(
                             icon: Icons.file_download_outlined,
                             label: 'Download image',
-                            onTap: downloadArt,
+                            onTap: () {
+                              Navigator.pop(sheetContext);
+                              downloadArt();
+                            },
                             selected: true,
                           ),
                         ],
@@ -310,39 +322,116 @@ class _ArtPageState extends ConsumerState<ArtPage> {
     );
   }
 
+  /// Gotchas de la receta:
+  ///  - `iconColor` en vez de `foregroundColor`: `styleFrom` deriva el overlay
+  ///    pulsado del `foregroundColor`, así que con `iconColor` se conserva el
+  ///    overlay por defecto (primary) y el tono del icono sale igual.
+  ///  - `minimumSize` junto a `fixedSize`: el mínimo por defecto del
+  ///    OutlinedButton (64×40) recortaría el `fixedSize` en
+  ///    `ButtonStyleButton`, así que ambos van a 44×44.
+  ///  - `tapTargetSize: shrinkWrap`: sin él, el `_InputPadding` de M3 amplía
+  ///    la caja a 48×48 y el spacing real entre botones deja de ser 10 px.
+  ///  - `MaterialType.transparency` no proyecta sombra, así que el `BoxShadow`
+  ///    va en el contenedor exterior.
+  Widget _floatingArtButton({
+    required bool translucentUi,
+    required IconData icon,
+    required VoidCallback onTap,
+    bool active = false,
+  }) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return Container(
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          fixedSize: const Size(44, 44),
+          minimumSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: const CircleBorder(),
+          side: BorderSide(
+            color: active ? colors.primary : colors.outline,
+            width: active ? 2 : 1,
+          ),
+          backgroundColor: translucentUi
+              ? colors.surfaceContainer.withValues(alpha: 0.5)
+              : colors.surfaceContainer,
+          iconColor: active ? colors.primary : colors.onSurface,
+          // 24 px: paridad con el icono del AppBar compacto (el default M3
+          // del OutlinedButton es 18).
+          iconSize: 24,
+        ),
+        child: Icon(icon),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     List<Widget> skinChildren = List.generate(widget.operator.skinsList.length, (int index) {
       String avatarLink =
           '$kAvatarRepo/${widget.operator.skinsList[index]['avatarId']}.png'.githubEncode();
 
+      final bool isActive = !context.isCompact && index == selectedIndex;
+
+      // Caja 80×80 explícita: sin `height` la altura la daba el hijo del Stack
+      // y, con el placeholder 1×1 px, la miniatura colapsaba a 80×1 px.
       return Container(
-        width: 80, //same as height to have a 1:1 box
+        width: 80,
+        height: 80,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: Theme.of(context).colorScheme.secondary,
+            color: isActive
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.secondary,
             strokeAlign: BorderSide.strokeAlignInside,
-            width: 1.5,
+            width: isActive ? 2.5 : 1.5,
           ),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: Stack(
             children: [
+              // Reserva 80×80 para la miniatura: sin width/height, el
+              // placeholder MemoryImage(kTransparentImage) (PNG 1×1 px) medía
+              // 80×1 px mientras cargaba y en offline/error (ramas con
+              // width/height null de stored_image.dart) quedaba permanente.
               StoredFadeInImage(
                 imageUrl: avatarLink,
                 filename: '${widget.operator.skinsList[index]['avatarId']}.png',
                 type: CacheType.operatorAvatar,
+                width: 80,
+                height: 80,
               ),
               Positioned.fill(
                 child: Material(
                   type: MaterialType.transparency,
                   child: InkWell(
-                    onTap: () => carouselController.animateToPage(
-                      index,
-                      curve: Curves.easeOutCubic,
-                    ),
+                    onTap: () {
+                      if (context.isCompact) {
+                        // En compact manda el carrusel: onPageChanged llama a
+                        // changeOpSkin; aquí solo se anima.
+                        carouselController.animateToPage(
+                          index,
+                          curve: Curves.easeOutCubic,
+                        );
+                      } else {
+                        // El rail no tiene carrusel que gestione el cambio: se
+                        // actualiza selectedIndex y se repinta.
+                        setState(() => changeOpSkin(index));
+                      }
+                    },
                   ),
                 ),
               ),
@@ -354,43 +443,110 @@ class _ArtPageState extends ConsumerState<ArtPage> {
 
     final translucentUi = ref.watch(configProvider.select((p) => p.useTranslucentUi));
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        actions: [
-          Visibility(
-            visible: !chibimode,
-            child: IconButton(
-              onPressed: () => showSkinInfo(),
-              icon: const Icon(Icons.info_outline_rounded),
-            ),
+    final double topInset = MediaQuery.paddingOf(context).top;
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bool compact = context.isCompact;
+
+    // La pill de pestañas (máx. 560 px, centrada) invade la banda x del rail
+    // (right: 12 + 96 de ancho) por debajo de 776 px; su alto (72 px + 12 de
+    // suelo) decide cuánto se levanta el pie del rail.
+    final bool pillClash = MediaQuery.sizeOf(context).width < 776;
+
+    // Ancho fijo (SizedBox 96): con constraints holgados los avatares se
+    // saldrían del carril.
+    final Widget skinRail = ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: ConditionalTranslucentWidget(
+        conditional: translucentUi,
+        sigma: 3,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: Theme.of(context)
+                .colorScheme
+                .surfaceDim
+                .withValues(alpha: translucentUi ? 0.5 : 1),
           ),
-          IconButton(
-            onPressed: () => chibify(),
-            icon: const Icon(Icons.sync_alt_outlined),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            children: skinChildren,
           ),
-          Hero(
-            tag: 'button',
-            child: IconButton(
-              onPressed: () => fullscreen(),
-              icon: const Icon(Icons.fullscreen),
-            ),
-          ),
-        ],
-        flexibleSpace: translucentUi
-            ? TranslucentWidget(
-                sigma: 3,
-                child: Container(color: Colors.transparent),
-              )
-            : null,
-        backgroundColor: translucentUi
-            ? Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: 0.5)
-            : null,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
         ),
       ),
+    );
+
+    // Solo botones visibles: con `Visibility` quedarían gaps fantasma y el
+    // spacing de 10 px se inserta únicamente entre ellos.
+    final List<Widget> floatingActionButtons = [
+      if (!chibimode)
+        _floatingArtButton(
+          translucentUi: translucentUi,
+          icon: Icons.info_outline_rounded,
+          onTap: () => showSkinInfo(),
+        ),
+      _floatingArtButton(
+        translucentUi: translucentUi,
+        icon: Icons.sync_alt_outlined,
+        onTap: () => chibify(),
+        active: chibimode,
+      ),
+      // Debe emparejar con el Hero 'button' de FullscreenArtsPage.
+      Hero(
+        tag: 'button',
+        child: _floatingArtButton(
+          translucentUi: translucentUi,
+          icon: Icons.fullscreen,
+          onTap: () => fullscreen(),
+        ),
+      ),
+    ];
+    final List<Widget> floatingActionRow = <Widget>[];
+    for (int i = 0; i < floatingActionButtons.length; i++) {
+      if (i > 0) floatingActionRow.add(const SizedBox(width: 10));
+      floatingActionRow.add(floatingActionButtons[i]);
+    }
+
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: compact
+          ? AppBar(
+              actions: [
+                Visibility(
+                  visible: !chibimode,
+                  child: IconButton(
+                    onPressed: () => showSkinInfo(),
+                    icon: const Icon(Icons.info_outline_rounded),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => chibify(),
+                  icon: const Icon(Icons.sync_alt_outlined),
+                ),
+                Hero(
+                  tag: 'button',
+                  child: IconButton(
+                    onPressed: () => fullscreen(),
+                    icon: const Icon(Icons.fullscreen),
+                  ),
+                ),
+              ],
+              flexibleSpace: translucentUi
+                  ? TranslucentWidget(
+                      sigma: 3,
+                      child: Container(color: Colors.transparent),
+                    )
+                  : null,
+              backgroundColor: translucentUi
+                  ? Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: 0.5)
+                  : null,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                // fichaGoBack evita dejar la pantalla en blanco en un deep link
+                // sin ruta anterior.
+                onPressed: () => fichaGoBack(context),
+              ),
+            )
+          : null,
       body: ClipRect(
         child: Stack(
           children: [
@@ -401,6 +557,7 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                   maintainState: true,
                   child: PhotoViewGallery.builder(
                     scrollPhysics: const NeverScrollableScrollPhysics(),
+                    scrollDirection: Axis.vertical,
                     childEnableAlwaysPan: true,
                     backgroundDecoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.surfaceContainerLowest,
@@ -423,43 +580,88 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                 ),
               ],
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Builder(
-                builder: (context) {
-                  final double height = 80;
-                  final child = Container(
-                    margin: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
-                    height: height,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceDim
-                        .withValues(alpha: translucentUi ? 0.5 : 1),
-                    child: CarouselSlider(
-                      carouselController: carouselController,
-                      items: skinChildren,
-                      options: CarouselOptions(
-                        onPageChanged: (int index, _) => changeOpSkin(index),
-                        enableInfiniteScroll: false,
-                        viewportFraction: 0.3,
-                      ),
-                    ),
-                  );
-
-                  return translucentUi ? TranslucentWidget(child: child) : child;
-                },
+            // Los botones van después de la galería: en un Stack los hijos
+            // posteriores pintan encima y el arte (fondo opaco) los taparía.
+            if (!compact)
+              Positioned(
+                top: topInset + 8,
+                left: 8,
+                child: _floatingArtButton(
+                  translucentUi: translucentUi,
+                  icon: Icons.arrow_back,
+                  onTap: () => fichaGoBack(context),
+                ),
               ),
-            ),
+            if (!compact)
+              Positioned(
+                top: topInset + 8,
+                right: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: floatingActionRow,
+                ),
+              ),
+            if (compact)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Builder(
+                  builder: (context) {
+                    final double height = 80;
+                    final carousel = Container(
+                      margin:
+                          EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+                      height: height,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceDim
+                          .withValues(alpha: translucentUi ? 0.5 : 1),
+                      child: CarouselSlider(
+                        carouselController: carouselController,
+                        items: skinChildren,
+                        options: CarouselOptions(
+                          onPageChanged: (int index, _) => changeOpSkin(index),
+                          enableInfiniteScroll: false,
+                          viewportFraction: 0.3,
+                        ),
+                      ),
+                    );
+
+                    // Hace falta un ancho definido: ConstrainedBox solo deja
+                    // constraints holgados al carrusel y la barra colapsa a
+                    // ~160 px (viewportFraction de una fila sin límite).
+                    final double screenWidth = MediaQuery.sizeOf(context).width;
+                    final child = context.isCompact
+                        ? carousel
+                        : Center(
+                            child: SizedBox(
+                              width: screenWidth >= 720 ? 720 : screenWidth,
+                              child: carousel,
+                            ),
+                          );
+
+                    return translucentUi ? TranslucentWidget(child: child) : child;
+                  },
+                ),
+              )
+            else
+              Positioned(
+                right: 12,
+                top: topInset + 64,
+                bottom: bottomInset + (pillClash ? 84 + 12 : 16),
+                child: SizedBox(width: 96, child: skinRail),
+              ),
             hasDynamicArt && !chibimode
                 ? Positioned(
-                    right: 0,
+                    left: compact ? null : 0,
+                    right: compact ? 0 : null,
                     bottom: 0,
                     child: Container(
                       margin: EdgeInsets.only(
-                        bottom: MediaQuery.of(context).padding.bottom + 80 + 20,
-                        right: 20,
+                        bottom: bottomInset + (compact ? 80 + 20 : 20),
+                        left: compact ? 0.0 : 20,
+                        right: compact ? 20 : 0.0,
                       ),
                       child: FloatingActionButton.small(
                         onPressed: () {
@@ -494,22 +696,93 @@ class FullscreenArtsPage extends StatefulWidget {
 }
 
 class _FullscreenArtsPageState extends State<FullscreenArtsPage> {
+  /// Controller propio: PhotoView solo dispone los controllers que crea él,
+  /// así que este se lee/actualiza y se dispone aquí.
+  final PhotoViewController _photoController = PhotoViewController();
+
+  /// Tamaño natural de la imagen en píxeles, base de los límites de escala
+  /// que calcula PhotoView (contained / covered).
+  Size? _naturalSize;
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageListener;
+
   @override
   void initState() {
     super.initState();
+    // Oculta el chrome global (banners) y deja que la ruta reciba el alto
+    // íntegro desde el primer frame.
+    fullscreenRouteNotifier.value = true;
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.landscapeRight,
       DeviceOrientation.landscapeLeft,
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
+    _imageStream = widget.image.resolve(const ImageConfiguration());
+    _imageListener = ImageStreamListener((info, _) {
+      // Solo lo lee el handler de rueda (sin rebuild): sin setState.
+      _naturalSize = Size(
+        info.image.width.toDouble(),
+        info.image.height.toDouble(),
+      );
+    });
+    _imageStream!.addListener(_imageListener!);
   }
 
   @override
   void dispose() {
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    fullscreenRouteNotifier.value = false;
+    if (_imageListener != null) {
+      _imageStream?.removeListener(_imageListener!);
+    }
+    _photoController.dispose();
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    final double shortestSide = view.physicalSize.shortestSide / view.devicePixelRatio;
+    SystemChrome.setPreferredOrientations(
+      windowClassOf(shortestSide) == WindowClass.compact
+          ? const <DeviceOrientation>[DeviceOrientation.portraitUp]
+          : const <DeviceOrientation>[],
+    );
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  /// Zoom con rueda (la rueda simple y Ctrl+rueda llegan ambos como
+  /// `PointerScrollEvent` en web):
+  ///   escala₂ = escala₁ · 1.0015^(-dy)   (dy < 0 al subir la rueda ⇒ zoom in)
+  ///   anclaje al cursor: p₂ = p₁ + (1 - s₂/s₁)·(cursor - centro - p₁)
+  ///                    ≡  p₂ = c - (s₂/s₁)·(c - p₁)   con c = cursor - centro
+  /// El pinch y el doble tap siguen el camino normal de PhotoView; este handler
+  /// solo escribe en el mismo `PhotoViewController`.
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final double dy = event.scrollDelta.dy;
+    final Size? natural = _naturalSize;
+    final double? s1 = _photoController.value.scale;
+    if (dy == 0 || natural == null || s1 == null || s1 <= 0) return;
+
+    final Size viewport = MediaQuery.sizeOf(context);
+    // Límites como los de PhotoView: initialScale (contained) por abajo y
+    // covered·1.8 por arriba (su máximo documentado). Los defaults del
+    // wrapper ([0, ∞]) no sirven como clamp.
+    final double contained = math.min(
+      viewport.width / natural.width,
+      viewport.height / natural.height,
+    );
+    final double covered = math.max(
+      viewport.width / natural.width,
+      viewport.height / natural.height,
+    );
+    final double s2 = (s1 * math.pow(1.0015, -dy).toDouble())
+        .clamp(contained, covered * 1.8)
+        .toDouble();
+
+    final Offset c = event.position -
+        Offset(viewport.width / 2, viewport.height / 2);
+    final Offset p1 = _photoController.value.position;
+    final Offset p2 = c - (c - p1) * (s2 / s1);
+    _photoController.updateMultiple(scale: s2, position: p2);
   }
 
   @override
@@ -537,14 +810,21 @@ class _FullscreenArtsPageState extends State<FullscreenArtsPage> {
           ? const Center(
               child: Text('Chibi not supported yet'),
             )
-          : PhotoView(
-              enablePanAlways: true,
-              filterQuality: FilterQuality.high,
-              imageProvider: widget.image,
-              backgroundDecoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          : Listener(
+              // Captura la rueda (y Ctrl+rueda) sobre toda el área del arte
+              // para hacer zoom hacia el cursor.
+              behavior: HitTestBehavior.opaque,
+              onPointerSignal: _handlePointerSignal,
+              child: PhotoView(
+                controller: _photoController,
+                enablePanAlways: true,
+                filterQuality: FilterQuality.high,
+                imageProvider: widget.image,
+                backgroundDecoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                ),
+                heroAttributes: PhotoViewHeroAttributes(tag: '${widget.selectedIndex} hero'),
               ),
-              heroAttributes: PhotoViewHeroAttributes(tag: '${widget.selectedIndex} hero'),
             ),
     );
   }

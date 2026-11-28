@@ -1,6 +1,12 @@
 # Do not remove or rename entries in this file, only add new ones
 # See https://github.com/flutter/flutter/issues/128635 for more context.
 
+# webdev
+responsive-ui.md
+serve.py
+web-implementation.md
+
+
 # Miscellaneous
 *.class
 *.lock
@@ -174,3 +180,6 @@ app.*.symbols
 # storeFile=[PATH TO YOUR KEY'S STORE FILE]
 /android/key.properties
 /android/app/keystore.jks
+
+# Generated audit artifacts
+digest.txt

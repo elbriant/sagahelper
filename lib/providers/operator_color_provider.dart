@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:palette_generator/palette_generator.dart';
+import 'package:sagahelper/core/cached_image_provider.dart';
+import 'package:sagahelper/core/global_data.dart';
 import 'package:sagahelper/core/themes.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/providers/config_provider.dart';
@@ -16,16 +19,28 @@ final operatorColorThemeProvider = FutureProvider.autoDispose
       ref.watch(configProvider.select((p) => p.useOperatorColorTheme));
   if (!enabled) return null;
 
-  final cacheFile = LocalDataManager.localCacheFile(
-    '${operatorId}_dl0.png',
-    CacheType.operatorAvatar,
-  );
-
-  if (!cacheFile.existsSync()) return null;
+  final ImageProvider avatarProvider;
+  final String avatarFilename = operatorAvatarCacheFilename(operatorId);
+  if (kIsWeb) {
+    // Web: sin disco → extrae la paleta del avatar remoto (raw.githubusercontent
+    // responde con CORS → la decodificación funciona; si falla, catch → null).
+    avatarProvider = cachedImageProvider(
+      operatorAvatarUrl(operatorId),
+      filename: avatarFilename,
+      type: CacheType.operatorAvatar,
+    );
+  } else {
+    final cacheFile = LocalDataManager.localCacheFile(
+      avatarFilename,
+      CacheType.operatorAvatar,
+    );
+    if (!cacheFile.existsSync()) return null;
+    avatarProvider = FileImage(cacheFile);
+  }
 
   try {
     final palette = await PaletteGenerator.fromImageProvider(
-      FileImage(cacheFile),
+      avatarProvider,
       maximumColorCount: 32,
     );
 

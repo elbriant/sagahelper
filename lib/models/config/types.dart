@@ -1,4 +1,6 @@
 enum OperatorDisplayMode {
   avatar,
-  portrait;
+  portrait,
+  // Nunca reordenar: el índice se persiste como `operatorDisplayModeIndex`.
+  splash;
 }

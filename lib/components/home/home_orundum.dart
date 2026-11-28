@@ -1,7 +1,9 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glass_kit/glass_kit.dart';
+import 'package:sagahelper/core/freeze_probe.dart';
 import 'package:sagahelper/models/config/persistent_settings.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
@@ -27,8 +29,14 @@ class HomeOrundum extends ConsumerWidget {
     return difference.asRemainingTime(settings.homeShowSeconds);
   }
 
+  static bool _ph = false;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!_ph) {
+      _ph = true;
+      FreezeProbe.phase('ho:build1');
+    }
     final settings = ref.read(configProvider);
     final String orundumResetTime = getOrundumResetTime(settings);
 
@@ -53,6 +61,10 @@ class HomeOrundum extends ConsumerWidget {
         begin: Alignment.bottomLeft,
         end: Alignment.topRight,
       ),
+      // glass_kit exige un borderColor no nulo en web (no puede dibujar bordes
+      // degradados): sin él su `borderColor!` lanza y la card queda como
+      // ErrorWidget.
+      borderColor: kIsWeb ? Theme.of(context).colorScheme.primary : null,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Stack(

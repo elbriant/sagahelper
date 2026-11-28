@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:network_to_file_image/network_to_file_image.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sagahelper/core/cached_image_provider.dart';
 import 'package:sagahelper/core/global_data.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
-import 'package:sagahelper/models/config/types.dart';
 import 'package:sagahelper/models/operator.dart';
-import 'package:sagahelper/pages/operator/skeleton.dart';
 import 'package:sagahelper/components/operator_info_page/operator_container.dart';
+import 'package:sagahelper/components/subprofession_icon.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
 
 class OperatorLilCard extends ConsumerWidget {
@@ -16,23 +16,12 @@ class OperatorLilCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void openOperatorInfo() {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => OperatorInfoSkeletonPage(
-            operator: operator,
-          ),
-        ),
-      );
+      context.pushReplacement('/operators/${operator.id}');
     }
 
-    final String imgLink =
-        '$kAvatarRepo/${operator.id}${opIdMustHaveE2avatar.contains(operator.id) ? '_2' : ''}.png';
+    final String imgLink = operatorAvatarUrl(operator.id);
 
     final isConnected = ref.watch(effectiveIsConnectedProvider);
-    final cacheFile = LocalDataManager.localCacheFile(
-      '${operator.id}_dl${OperatorDisplayMode.avatar.index.toString()}.png',
-      CacheType.operatorAvatar,
-    );
 
     return Container(
       decoration: BoxDecoration(
@@ -50,14 +39,12 @@ class OperatorLilCard extends ConsumerWidget {
           height: 50,
           decoration: BoxDecoration(
             image: DecorationImage(
-              image: (!isConnected)
-                  ? (cacheFile.existsSync()
-                      ? FileImage(cacheFile)
-                      : const AssetImage('assets/placeholders/original.png'))
-                  : NetworkToFileImage(
-                      file: cacheFile,
-                      url: imgLink,
-                    ),
+              image: cachedImageProvider(
+                imgLink,
+                filename: operatorAvatarCacheFilename(operator.id),
+                type: CacheType.operatorAvatar,
+                connected: isConnected,
+              ),
               opacity: 0.6,
               alignment: const Alignment(0, 0.3),
               fit: BoxFit.cover,
@@ -104,9 +91,7 @@ class OperatorLilCard extends ConsumerWidget {
                     ),
                   ),
                   _DecoratedClassImage(
-                    AssetImage(
-                      'assets/subclasses/sub_${operator.subProfessionId.toLowerCase()}_icon.png',
-                    ),
+                    subProfessionIconProvider(operator.subProfessionId),
                   ),
                 ],
               ),
@@ -140,6 +125,7 @@ class _DecoratedClassImage extends StatelessWidget {
           child: Image(
             image: image,
             fit: BoxFit.scaleDown,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
           ),
         ),
       ),

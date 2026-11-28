@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/components/recruitment/rarity_pie_chart.dart';
 import 'package:sagahelper/components/recruitment/recruit_operator_container.dart';
 import 'package:sagahelper/models/recruit_combo.dart';
@@ -90,21 +91,31 @@ class RecruitComboContainer extends StatelessWidget {
           // Operator grid
           Padding(
             padding: const EdgeInsets.all(8.0),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: combo.matches.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                childAspectRatio: 1.0,
-                mainAxisSpacing: 2,
-                crossAxisSpacing: 2,
+            // R11: LayoutBuilder para medir el ancho real de este grid
+            // (patrón R7) y repartir las columnas sobre él.
+            child: LayoutBuilder(
+              builder: (context, c) => GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: combo.matches.length,
+                // Compact: fixed 4 columns (mobile parity); wider windows scale
+                // with the available width (responsive-ui.md Fase R2; R11 baja
+                // minTile 280 → 130: cards iguales al pool y se evita la
+                // combinación de 1 sola columna en tablet media).
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: context.isCompact
+                      ? 4
+                      : context.gridColumns(minTile: 130, available: c.maxWidth),
+                  childAspectRatio: 1.0,
+                  mainAxisSpacing: 2,
+                  crossAxisSpacing: 2,
+                ),
+                itemBuilder: (context, index) {
+                  return RecruitOperatorContainer(
+                    recruitOp: combo.matches[index],
+                  );
+                },
               ),
-              itemBuilder: (context, index) {
-                return RecruitOperatorContainer(
-                  recruitOp: combo.matches[index],
-                );
-              },
             ),
           ),
         ],

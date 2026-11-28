@@ -10,6 +10,7 @@ import 'package:sagahelper/components/operator_info_page/opinfo_archive_skill.da
 import 'package:sagahelper/components/traslucent_ui.dart';
 import 'package:sagahelper/models/config/config_manager.dart';
 import 'package:sagahelper/models/operator.dart';
+import 'package:sagahelper/pages/operator/skeleton.dart' show fichaGoBack;
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/favorites_provider.dart';
@@ -182,7 +183,7 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
                   : null,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => fichaGoBack(context),
               ),
               actions: [
                 Consumer(
@@ -238,10 +239,15 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
                   operator: widget.operator,
                   relatedOps: relatedOperatorHeader,
                 ),
-                TabBar.secondary(
-                  controller: _secondaryTabController,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  tabs: _secTabs,
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: TabBar.secondary(
+                      controller: _secondaryTabController,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      tabs: _secTabs,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 20),
               ],
