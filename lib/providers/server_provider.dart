@@ -41,34 +41,52 @@ enum Server {
 }
 
 enum GameFile {
+  // Home data
+  /// for now just used to know if weekly supply are forcefully open
   stages('/excel/stage_table.json'),
 
+  // Metadata
+  /// factions
   handbookTeam('/excel/handbook_team_table.json'),
 
+  /// amiyi changes
   charPatch('/excel/char_patch_table.json'),
 
+  /// related ops alters
   charMeta('/excel/char_meta_table.json'),
 
+  /// for now only for game terminology dictionary
   gamedataConst('/excel/gamedata_const.json'),
 
+  /// for now just to extract tag list from recruitment
   gacha('/excel/gacha_table.json'),
 
+  // Operators
+  /// operators table
   character('/excel/character_table.json'),
 
+  /// lore
   handbookInfo('/excel/handbook_info_table.json'),
 
+  /// voice
   charWord('/excel/charword_table.json'),
 
+  /// skin
   skin('/excel/skin_table.json'),
 
+  /// ranges
   ranges('/excel/range_table.json'),
 
+  /// skills details
   skills('/excel/skill_table.json'),
 
+  /// modules
   modules('/excel/uniequip_table.json'),
 
+  /// base/building/riic skills
   buildingSkills('/excel/building_data.json'),
 
+  /// module stats
   moduleDetails('/excel/battle_equip_table.json');
 
   final String path;
@@ -313,7 +331,8 @@ class ServerNotifier extends Notifier<ServerState> {
     // La tarea SIEMPRE se retira (éxito, error o excepción) y el estado nunca
     // queda pegado en `downloading` (los guards de refresh y downloadLastest
     // lo bloquearían para siempre).
-    final taskId = ref.read(taskerProvider.notifier)
+    final taskId = ref
+        .read(taskerProvider.notifier)
         .addTask('Preparing download...', watchdog: kTaskWatchdogDownload);
     // true cuando el flujo de éxito ya entregó la tarea a
     // verifyDownloadedLastest (que la retira ella sola).
@@ -338,11 +357,13 @@ class ServerNotifier extends Notifier<ServerState> {
       await _source.downloadFiles(
         GameFile.kFiles.toList(),
         onFileStart: (file) {
-          ref.read(taskerProvider.notifier)
+          ref
+              .read(taskerProvider.notifier)
               .updateTask(taskId, 'Starting ${_fileLabel(file)} download...');
         },
         onFileDone: (file) {
-          ref.read(taskerProvider.notifier)
+          ref
+              .read(taskerProvider.notifier)
               .updateTask(taskId, 'Completed ${_fileLabel(file)} download...');
           FreezeProbe.phase('dl:done:${_fileLabel(file)}');
         },
