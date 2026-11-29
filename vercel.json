@@ -1,5 +1,25 @@
 {
   "rewrites": [
+    {
+      "source": "/api/bulletin/en/:path*",
+      "destination": "https://ak-webview.arknights.global/api/game/:path*"
+    },
+    {
+      "source": "/api/bulletin/jp/:path*",
+      "destination": "https://ak-webview.arknights.jp/api/game/:path*"
+    },
+    {
+      "source": "/api/bulletin/kr/:path*",
+      "destination": "https://ak-webview.arknights.kr/api/game/:path*"
+    },
+    {
+      "source": "/api/bulletin/tw/:path*",
+      "destination": "https://ak-webview-tw.gryphline.com/api/game/:path*"
+    },
+    {
+      "source": "/api/bulletin/cn/:path*",
+      "destination": "https://ak-webview.hypergryph.com/api/game/:path*"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

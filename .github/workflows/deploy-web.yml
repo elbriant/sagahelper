@@ -1,8 +1,13 @@
 name: Build & Deploy Web
 
 on:
-  push:
-    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
 
 jobs:
   deploy:
