@@ -24,7 +24,11 @@ enum CacheType {
 
   operatorLogo('logo'),
 
-  other('other');
+  other('other'),
+
+  enemyImage('enemy'),
+
+  itemIcon('item');
 
   final String folderLabel;
   const CacheType(this.folderLabel);

@@ -1,0 +1,135 @@
+{
+ "equipDict": {
+  "uniequip_001_amiya": {
+   "uniEquipId": "uniequip_001_amiya",
+   "uniEquipName": "Amiya's Badge",
+   "uniEquipIcon": "uniequip_001_amiya",
+   "uniEquipDesc": "Amiya has demonstrated a remarkable aptitude for inflicting Arts casualties on the enemy.\nThe Field Operations Department has thus passed the following resolution:\nThis operator shall be appointed a Caster Operator during field operations to exercise Core Caster responsibilities.\nIn witness whereof,\nThis badge is hereby conferred upon the above named.",
+   "typeIcon": "original",
+   "typeName1": "ORIGINAL",
+   "typeName2": null,
+   "equipShiningColor": "grey",
+   "showEvolvePhase": "PHASE_2",
+   "unlockEvolvePhase": "PHASE_0",
+   "charId": "char_002_amiya",
+   "tmplId": null,
+   "showLevel": 1,
+   "unlockLevel": 0,
+   "missionList": [],
+   "unlockFavors": [],
+   "itemCost": [],
+   "type": "INITIAL",
+   "uniEquipGetTime": 1690563600,
+   "uniEquipShowEnd": 1690563600,
+   "charEquipOrder": 0,
+   "hasUnlockMission": false,
+   "isSpecialEquip": false,
+   "specialEquipDesc": null,
+   "specialEquipColor": null,
+   "charColor": "#0098dc"
+  },
+  "uniequip_002_amiya": {
+   "uniEquipId": "uniequip_002_amiya",
+   "uniEquipName": "DWDB-221E",
+   "uniEquipIcon": "uniequip_002_amiya",
+   "uniEquipDesc": "First, there are a few indistinct silhouettes. Soon, a dazzling light. Gradually, the light grows distant and rises to the sky, leaving behind bright blotches. Not long after, these points of light themselves speed far away, and all that remains is a meaningless, jet black.\nYou remember those blotches are celestial bodies, every one. You remember the home of the stars is called the cosmos.\nThen immediately, your sight abruptly grows clear. Sleek metal. A sealed room. A clear window forms your third eye—through the window, you gaze at a colossal grey sphere, and in the center of that megastructure no normal mind could comprehend, it quietly awaits its birth father...\nYou suddenly feel a kind of movement. A fluid wets your vision. You begin to seek this emotion's root. You see a child's birth. It is your child. A brand new fate, a soul entrusted... But against that yawning megastructure, how insignificant a life of such miniscule proportions it is.\nYou return to the now, and gaze at those engineering ships, big and small. You, the mathematician, quickly make a ridiculous comparison—even the smallest ship among them is thousands of times larger than an infant of mankind.\nBut you have all done it. Starting from the antiquity of antiquity, starting with fire or a hunt, you have come all the way to today.\nYou are immensely proud. By some mysterious mechanism, you feel this pride as if it is yours, upon which more information pours into your mind. You remember your own identity. You realize that you are the designer of that artificial satellite. And after such a long journey in subspace, you finally greet the moment of its completion with your very own eyes.\nHonor, wealth, family, ideals... such vocabulary flickers elusive, hovers, dissipates, and in the end there is left one, and only one...\n...\n...\n'Future...'\n'What? What did you see?'\n'...'\n'Hey, respond! Hey!'\nAll present lapse into silence. A young woman to the side wells with urgency.\n'Examine his brain! I told you we shouldn't have been so hasty! We only just set up protocol channels to database comms! This is only our first recorded successful transmission!'\n'...I'm sorry.'\n'Wait. What are you saying?'\n'I mean... I never used to be too fond of you planetary engineers. I always felt your work was all style, no substance... but I saw it. I saw your past, I shared in your past. I felt your emotions. It was... like nothing else.'\n'You...'\n'Yes. I felt you reminisce, like an ordinary father, about your children and your home. I saw that artificial moon, astonishing as anything. And the sensation, it's beyond all imagination... We've done it.'\nOnce again, everyone is silent.\n'So...' The one to break the silence is a fairly young, red-haired lady. 'How will it record our epoch, and the epochs to come?'\n'As an omnibus of idiocy, I assume,' someone responds thoughtlessly. 'We've had quite enough ourselves, but from here on out, none of them will ever find another excuse to embellish history.'\n'Have a little more faith in mankind, friends,' says another, elderly, who simply sits down and shuffles herself into a comfortable position. 'We've drawn enough lessons already. Our progeny won't be repeating our blunders.'\nSome chuckle bitterly. It is, of course, no more than a beautiful wish.\n'...So we've definitely succeeded? Project DWDB-221E has borne fruit so quickly... My god.'\nWith no warning, a curly-haired person springs to his feet.\n'Are we always going to call it DWDB-221E? I know, project numbering follows regulation format. Cold, cold nomenclature, just like with AMa... But our work <i>deserves</i> a more dignified official name!' Once again, he throws out the proposal he hadn't relented on for more than half the year now. 'I want to call it... 'Destiny'! Or maybe 'Truth of the World'?'\nThe ensuing silence is now an awkward one.\n'How about the 'Black Crown'? In terms of an intuitive visual impression of parts of its appearance, it does resemble a crown, after all.'\n'Eh, not a fan. That one sounds like some boring historical drama.'\n'In that case...'\nThe elderly woman interrupts her subordinates before they embroil themselves in yet another endless dispute. She gazes out at the stars beyond the window. Some unwelcome information is arriving, but humanity will ultimately overcome this hardship, just as it has countless times before.\n'I have a proposal...'\n'We should call it—'Civilight Eterna'.'",
+   "typeIcon": "ccr-y",
+   "typeName1": "CCR",
+   "typeName2": "Y",
+   "equipShiningColor": "red",
+   "showEvolvePhase": "PHASE_2",
+   "unlockEvolvePhase": "PHASE_2",
+   "charId": "char_002_amiya",
+   "tmplId": null,
+   "showLevel": 1,
+   "unlockLevel": 50,
+   "missionList": [
+    "uniequip_002_amiya_1",
+    "uniequip_002_amiya_2"
+   ],
+   "unlockFavors": {
+    "1": 0,
+    "2": 2732,
+    "3": 10070
+   },
+   "itemCost": {
+    "1": [
+     {
+      "id": "mod_unlock_token",
+      "count": 2,
+      "type": "MATERIAL"
+     },
+     {
+      "id": "30034",
+      "count": 3,
+      "type": "MATERIAL"
+     },
+     {
+      "id": "4001",
+      "count": 40000,
+      "type": "GOLD"
+     }
+    ],
+    "2": [
+     {
+      "id": "mod_unlock_token",
+      "count": 2,
+      "type": "MATERIAL"
+     },
+     {
+      "id": "mod_update_token_1",
+      "count": 20,
+      "type": "MATERIAL"
+     },
+     {
+      "id": "30054",
+      "count": 4,
+      "type": "MATERIAL"
+     },
+     {
+      "id": "4001",
+      "count": 50000,
+      "type": "GOLD"
+     }
+    ],
+    "3": [
+     {
+      "id": "mod_unlock_token",
+      "count": 2,
+      "type": "MATERIAL"
+     },
+     {
+      "id": "mod_update_token_2",
+      "count": 8,
+      "type": "MATERIAL"
+     },
+     {
+      "id": "30044",
+      "count": 5,
+      "type": "MATERIAL"
+     },
+     {
+      "id": "4001",
+      "count": 60000,
+      "type": "GOLD"
+     }
+    ]
+   },
+   "type": "ADVANCED",
+   "uniEquipGetTime": 1690563600,
+   "uniEquipShowEnd": 1690563600,
+   "charEquipOrder": 2,
+   "hasUnlockMission": true,
+   "isSpecialEquip": false,
+   "specialEquipDesc": null,
+   "specialEquipColor": null,
+   "charColor": "#0098dc"
+  }
+ },
+ "charEquip": {
+  "char_002_amiya": [
+   "uniequip_001_amiya",
+   "uniequip_002_amiya"
+  ]
+ }
+}

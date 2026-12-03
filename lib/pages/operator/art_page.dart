@@ -16,6 +16,7 @@ import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/components/styled_buttons.dart';
 import 'package:sagahelper/components/traslucent_ui.dart';
 import 'package:sagahelper/core/cached_image_provider.dart';
+import 'package:sagahelper/core/app_sheet.dart';
 import 'package:sagahelper/core/global_data.dart';
 import 'package:sagahelper/components/skeleton/chrome_state.dart';
 import 'package:sagahelper/core/navigation_service.dart';
@@ -48,7 +49,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
   bool chibimode = false;
   bool hasDynamicArt = false;
   bool dynamicArt = false;
-  final CarouselSliderController carouselController = CarouselSliderController();
+  final CarouselSliderController carouselController =
+      CarouselSliderController();
   final PageController _pageController = PageController();
 
   @override
@@ -59,11 +61,13 @@ class _ArtPageState extends ConsumerState<ArtPage> {
 
   void changeOpSkin(int index) {
     selectedIndex = index;
-    if (widget.operator.skinsList[selectedIndex]["dynIllustId"] != null && hasDynamicArt == false) {
+    if (widget.operator.skinsList[selectedIndex]["dynIllustId"] != null &&
+        hasDynamicArt == false) {
       setState(() {
         hasDynamicArt = true;
       });
-    } else if (widget.operator.skinsList[selectedIndex]["dynIllustId"] == null &&
+    } else if (widget.operator.skinsList[selectedIndex]["dynIllustId"] ==
+            null &&
         hasDynamicArt == true) {
       setState(() {
         hasDynamicArt = false;
@@ -79,8 +83,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
   }
 
   String getImageLink(int index) {
-    String opSkinId =
-        (widget.operator.skinsList[index]['illustId'] as String).replaceFirst('illust_', '');
+    String opSkinId = (widget.operator.skinsList[index]['illustId'] as String)
+        .replaceFirst('illust_', '');
     return '$kArtRepo/$opSkinId.png'.githubEncode();
   }
 
@@ -121,12 +125,14 @@ class _ArtPageState extends ConsumerState<ArtPage> {
 
   void downloadArt() async {
     if (!ref.read(effectiveIsConnectedProvider)) {
-      SnackBarService.showSnackBar('No internet connection', type: SnackBarType.failure);
+      SnackBarService.showSnackBar('No internet connection',
+          type: SnackBarType.failure,);
       return;
     }
 
-    final String skin = (widget.operator.skinsList[selectedIndex]['illustId'] as String)
-        .replaceFirst('illust_', '');
+    final String skin =
+        (widget.operator.skinsList[selectedIndex]['illustId'] as String)
+            .replaceFirst('illust_', '');
     // La URL con subcarpeta ('$kArtRepo/${operator.id}/...') da 404 en
     // sagapi-assets; se descarga la misma URL que se muestra en pantalla.
     final String link = getImageLink(selectedIndex);
@@ -195,12 +201,7 @@ class _ArtPageState extends ConsumerState<ArtPage> {
 
   void showSkinInfo() async {
     await showModalBottomSheet<void>(
-      constraints: BoxConstraints(
-        maxWidth: context.isCompact
-            ? MediaQuery.sizeOf(context).width
-            : 720,
-        maxHeight: MediaQuery.sizeOf(context).height * 0.75,
-      ),
+      constraints: appSheetConstraints(context),
       enableDrag: true,
       showDragHandle: true,
       isScrollControlled: true,
@@ -209,11 +210,13 @@ class _ArtPageState extends ConsumerState<ArtPage> {
         return Consumer(
           builder: (context, ref, child) {
             final Map skinInfo = widget.operator.skinsList[selectedIndex];
-            final Map<String, StyledTextTagBase> tags = ref.watch(styleProvider).tagsAsArknights;
+            final Map<String, StyledTextTagBase> tags =
+                ref.watch(styleProvider).tagsAsArknights;
             return SafeArea(
               child: SingleChildScrollView(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 24.0),
+                  padding: const EdgeInsets.symmetric(
+                      vertical: 8.0, horizontal: 24.0,),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
@@ -239,15 +242,18 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                           ? Text(
                               skinInfo["skinId"],
                               style: TextStyle(
-                                color:
-                                    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.7),
                                 fontStyle: FontStyle.italic,
                               ),
                             )
                           : null,
                       const SizedBox(height: 20),
                       skinInfo["displaySkin"]["modelName"] != null
-                          ? Text('Model: ${skinInfo["displaySkin"]["modelName"]}')
+                          ? Text(
+                              'Model: ${skinInfo["displaySkin"]["modelName"]}',)
                           : null,
                       skinInfo["displaySkin"]["drawerList"] != null
                           ? Text(
@@ -267,7 +273,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                                 text: skinInfo["displaySkin"]["content"],
                                 tags: tags,
                                 style: TextStyle(
-                                  color: skinInfo["displaySkin"]["skinName"] != null
+                                  color: skinInfo["displaySkin"]["skinName"] !=
+                                          null
                                       ? Theme.of(context).colorScheme.secondary
                                       : null,
                                 ),
@@ -291,7 +298,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                               child: StyledText(
                                 text: skinInfo["displaySkin"]["description"],
                                 tags: tags,
-                                style: const TextStyle(fontStyle: FontStyle.italic),
+                                style: const TextStyle(
+                                    fontStyle: FontStyle.italic,),
                                 async: true,
                               ),
                             )
@@ -378,9 +386,11 @@ class _ArtPageState extends ConsumerState<ArtPage> {
 
   @override
   Widget build(BuildContext context) {
-    List<Widget> skinChildren = List.generate(widget.operator.skinsList.length, (int index) {
+    List<Widget> skinChildren =
+        List.generate(widget.operator.skinsList.length, (int index) {
       String avatarLink =
-          '$kAvatarRepo/${widget.operator.skinsList[index]['avatarId']}.png'.githubEncode();
+          '$kAvatarRepo/${widget.operator.skinsList[index]['avatarId']}.png'
+              .githubEncode();
 
       final bool isActive = !context.isCompact && index == selectedIndex;
 
@@ -441,7 +451,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
       );
     });
 
-    final translucentUi = ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final translucentUi =
+        ref.watch(configProvider.select((p) => p.useTranslucentUi));
 
     final double topInset = MediaQuery.paddingOf(context).top;
     final double bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -537,7 +548,10 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                     )
                   : null,
               backgroundColor: translucentUi
-                  ? Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: 0.5)
+                  ? Theme.of(context)
+                      .colorScheme
+                      .surfaceContainer
+                      .withValues(alpha: 0.5)
                   : null,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
@@ -560,7 +574,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                     scrollDirection: Axis.vertical,
                     childEnableAlwaysPan: true,
                     backgroundDecoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                      color:
+                          Theme.of(context).colorScheme.surfaceContainerLowest,
                     ),
                     pageController: _pageController,
                     itemCount: widget.operator.skinsList.length,
@@ -568,7 +583,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                       return PhotoViewGalleryPageOptions(
                         filterQuality: FilterQuality.high,
                         imageProvider: _getImageProvider(index),
-                        heroAttributes: PhotoViewHeroAttributes(tag: '$selectedIndex hero'),
+                        heroAttributes:
+                            PhotoViewHeroAttributes(tag: '$selectedIndex hero'),
                       );
                     },
                   ),
@@ -610,8 +626,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                   builder: (context) {
                     final double height = 80;
                     final carousel = Container(
-                      margin:
-                          EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+                      margin: EdgeInsets.only(
+                          bottom: MediaQuery.of(context).padding.bottom,),
                       height: height,
                       color: Theme.of(context)
                           .colorScheme
@@ -641,7 +657,9 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                             ),
                           );
 
-                    return translucentUi ? TranslucentWidget(child: child) : child;
+                    return translucentUi
+                        ? TranslucentWidget(child: child)
+                        : child;
                   },
                 ),
               )
@@ -738,7 +756,8 @@ class _FullscreenArtsPageState extends State<FullscreenArtsPage> {
     }
     _photoController.dispose();
     final view = WidgetsBinding.instance.platformDispatcher.views.first;
-    final double shortestSide = view.physicalSize.shortestSide / view.devicePixelRatio;
+    final double shortestSide =
+        view.physicalSize.shortestSide / view.devicePixelRatio;
     SystemChrome.setPreferredOrientations(
       windowClassOf(shortestSide) == WindowClass.compact
           ? const <DeviceOrientation>[DeviceOrientation.portraitUp]
@@ -778,8 +797,8 @@ class _FullscreenArtsPageState extends State<FullscreenArtsPage> {
         .clamp(contained, covered * 1.8)
         .toDouble();
 
-    final Offset c = event.position -
-        Offset(viewport.width / 2, viewport.height / 2);
+    final Offset c =
+        event.position - Offset(viewport.width / 2, viewport.height / 2);
     final Offset p1 = _photoController.value.position;
     final Offset p2 = c - (c - p1) * (s2 / s1);
     _photoController.updateMultiple(scale: s2, position: p2);
@@ -823,7 +842,8 @@ class _FullscreenArtsPageState extends State<FullscreenArtsPage> {
                 backgroundDecoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surfaceContainerLowest,
                 ),
-                heroAttributes: PhotoViewHeroAttributes(tag: '${widget.selectedIndex} hero'),
+                heroAttributes: PhotoViewHeroAttributes(
+                    tag: '${widget.selectedIndex} hero',),
               ),
             ),
     );

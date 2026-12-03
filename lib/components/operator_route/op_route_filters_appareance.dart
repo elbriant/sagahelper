@@ -19,6 +19,7 @@ class OpRouteFiltersAppareance extends ConsumerWidget {
 
     final currentSearchDisplay = ref.watch(configProvider.select((p) => p.operatorDisplayMode));
     final showFavoriteBadge = ref.watch(configProvider.select((p) => p.showFavoriteBadge));
+    final showNewOperatorBadge = ref.watch(configProvider.select((p) => p.showNewOperatorBadge));
     // Columnas por modo desde la clave JSON `operatorGridColumnsByMode` (0 =
     // Auto); rangos y fórmula viven en `core/operator_grid.dart`. La clave
     // global antigua solo se conserva para migración.
@@ -143,6 +144,14 @@ class OpRouteFiltersAppareance extends ConsumerWidget {
           value: showFavoriteBadge,
           onChanged: (value) {
             ref.read(configProvider.notifier).updateSettings(ConfigKeys.showFavoriteBadge, value);
+          },
+        ),
+        SwitchListTile(
+          title: const Text('Show NEW badge'),
+          subtitle: const Text('Highlight operators added in the last gamedata update'),
+          value: showNewOperatorBadge,
+          onChanged: (value) {
+            ref.read(configProvider.notifier).updateSettings(ConfigKeys.showNewOperatorBadge, value);
           },
         ),
       ],

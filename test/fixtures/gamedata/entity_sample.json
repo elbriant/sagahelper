@@ -1,0 +1,111 @@
+{
+ "enemyData": {
+  "enemy_1007_slime": {
+   "enemyId": "enemy_1007_slime",
+   "enemyIndex": "B1",
+   "enemyTags": [],
+   "sortId": 1,
+   "name": "Originium Slug",
+   "enemyLevel": "NORMAL",
+   "description": "An infected wild creature. Due to their low intelligence, they are easily controlled by enemy casters for use as cannon fodder during invasions.",
+   "abilityList": [],
+   "linkEnemies": [],
+   "damageType": [
+    "PHYSIC"
+   ],
+   "hideInHandbook": false
+  },
+  "enemy_1007_slime_2": {
+   "enemyId": "enemy_1007_slime_2",
+   "enemyIndex": "B2",
+   "enemyTags": [],
+   "sortId": 2,
+   "name": "Originium Slug α",
+   "enemyLevel": "NORMAL",
+   "description": "An infected wild creature that is more dangerous than a normal Originium Slug. Due to their low intelligence, they are easily controlled by enemy casters for use as cannon fodder during invasions.",
+   "abilityList": [],
+   "linkEnemies": [],
+   "damageType": [
+    "PHYSIC"
+   ],
+   "hideInHandbook": false
+  },
+  "enemy_1001_bigbo": {
+   "enemyId": "enemy_1001_bigbo",
+   "enemyIndex": "11",
+   "enemyTags": [],
+   "sortId": 29,
+   "name": "Big Bob",
+   "enemyLevel": "BOSS",
+   "description": "One of Reunion's squad leaders. He wears a heavy blast suit and attacks with an electric chainsaw. He has been spotted leading peripheral operations in some remote areas, and is known to be a seasoned combatant and commander. Due to his devastating attacks and extreme survivability, proceed with utmost caution.",
+   "abilityList": [],
+   "linkEnemies": [],
+   "damageType": [
+    "PHYSIC"
+   ],
+   "hideInHandbook": false
+  },
+  "enemy_1265_durcar": {
+   "enemyId": "enemy_1265_durcar",
+   "enemyIndex": "DUR0",
+   "enemyTags": [],
+   "sortId": 518,
+   "name": "Self-Driving Cart",
+   "enemyLevel": "NORMAL",
+   "description": "A modular self-driving cart popular throughout Zeruertza. Order yours today and we'll include an additional 'Ultimate Self-Driving Cart Challenge' starter model, for no additional cost!",
+   "abilityList": [
+    {
+     "text": "Upon colliding with an enemy unit, inflicts Physical damage that ignores Dodge and inflicts a brief <$ba.stun>Stun</>",
+     "textFormat": "NORMAL"
+    },
+    {
+     "text": "Can be equipped with components to gain additional effects",
+     "textFormat": "NORMAL"
+    }
+   ],
+   "linkEnemies": [],
+   "damageType": [
+    "PHYSIC"
+   ],
+   "hideInHandbook": true
+  }
+ },
+ "characterTable": {
+  "char_002_amiya": {
+   "name": "Amiya",
+   "description": "Deals <@ba.kw>Arts damage</>",
+   "sortIndex": 34,
+   "rarity": "TIER_5",
+   "profession": "CASTER",
+   "subProfessionId": "corecaster",
+   "isNotObtainable": false
+  },
+  "char_504_rguard": {
+   "name": "Reserve Operator - Melee",
+   "description": "Blocks 2 enemies",
+   "sortIndex": 913,
+   "rarity": "TIER_3",
+   "profession": "PIONEER",
+   "subProfessionId": "pioneer",
+   "isNotObtainable": true
+  },
+  "token_10002_kalts_mon3tr": {
+   "name": "Mon3tr",
+   "description": "Blocks 3 enemies",
+   "sortIndex": 698,
+   "rarity": "TIER_6",
+   "profession": "TOKEN",
+   "subProfessionId": "notchar1",
+   "isNotObtainable": false
+  },
+  "trap_001_crate": {
+   "name": "Roadblock",
+   "description": null,
+   "sortIndex": 938,
+   "rarity": "TIER_1",
+   "profession": "TRAP",
+   "subProfessionId": "notchar2",
+   "isNotObtainable": false
+  }
+ }
+}

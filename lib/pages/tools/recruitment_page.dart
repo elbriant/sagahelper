@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'package:sagahelper/core/app_sheet.dart';
 import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/components/recruitment/recruit_combo_container.dart';
 import 'package:sagahelper/components/recruitment/recruit_operator_container.dart';
@@ -21,7 +22,8 @@ class RecruitmentPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final translucent = ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final translucent =
+        ref.watch(configProvider.select((p) => p.useTranslucentUi));
     final loadedPool = ref.watch(recruitPoolProvider);
     final selectedTags = ref.watch(recruitSelectedTagsProvider);
     final hasResults = selectedTags.isNotEmpty;
@@ -47,8 +49,10 @@ class RecruitmentPage extends ConsumerWidget {
             color: translucent ? Colors.transparent : null,
           ),
         ),
-        backgroundColor:
-            Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: translucent ? 0.5 : 1),
+        backgroundColor: Theme.of(context)
+            .colorScheme
+            .surfaceContainer
+            .withValues(alpha: translucent ? 0.5 : 1),
         title: const Text('Recruitment Calculator'),
         leading: IconButton(
           onPressed: () => goBackOr(context, '/tools'),
@@ -128,8 +132,10 @@ class RecruitmentPage extends ConsumerWidget {
       buttonLabel = 'Select tags';
     } else {
       final tagNames = tagMapAsync.whenOrNull(
-            data: (tagMap) =>
-                selectedTags.tagStack.map((id) => tagMap[id]?.tagName).whereType<String>().toList(),
+            data: (tagMap) => selectedTags.tagStack
+                .map((id) => tagMap[id]?.tagName)
+                .whereType<String>()
+                .toList(),
           ) ??
           [];
       buttonLabel = tagNames.join(' + ');
@@ -143,8 +149,9 @@ class RecruitmentPage extends ConsumerWidget {
           padding: const EdgeInsets.all(20.0),
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  selectedTags.isNotEmpty ? Theme.of(context).colorScheme.primaryContainer : null,
+              backgroundColor: selectedTags.isNotEmpty
+                  ? Theme.of(context).colorScheme.primaryContainer
+                  : null,
               minimumSize: const Size.fromHeight(48),
             ),
             onPressed: () => _showTagSheet(context, ref),
@@ -164,9 +171,7 @@ class RecruitmentPage extends ConsumerWidget {
 
   void _showTagSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
-      constraints: BoxConstraints(
-        maxWidth: context.isCompact ? double.infinity : 720,
-      ),
+      constraints: appSheetConstraints(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -222,7 +227,10 @@ class _RecruitPoolView extends StatelessWidget {
         Container(
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120),
+            color: Theme.of(context)
+                .colorScheme
+                .surfaceContainerHighest
+                .withAlpha(120),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: Theme.of(context).colorScheme.outlineVariant.withAlpha(80),
@@ -234,10 +242,15 @@ class _RecruitPoolView extends StatelessWidget {
             children: [
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer.withAlpha(60),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer
+                      .withAlpha(60),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(12)),
                 ),
                 child: Text(
                   'Recruitment Pool (${sorted.length})',
@@ -258,7 +271,8 @@ class _RecruitPoolView extends StatelessWidget {
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: context.isCompact
                           ? 4
-                          : context.gridColumns(minTile: 130, available: c.maxWidth),
+                          : context.gridColumns(
+                              minTile: 130, available: c.maxWidth,),
                       childAspectRatio: 1.0,
                       mainAxisSpacing: 2,
                       crossAxisSpacing: 2,

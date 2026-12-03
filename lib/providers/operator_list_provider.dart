@@ -2,14 +2,17 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sagahelper/models/errors.dart';
 import 'package:sagahelper/models/filters.dart';
 import 'package:sagahelper/models/operator.dart';
+import 'package:sagahelper/core/entities/character_kinds.dart';
 import 'package:sagahelper/core/freeze_probe.dart';
-import 'package:sagahelper/core/net.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/favorites_provider.dart';
+import 'package:sagahelper/providers/operator_news_provider.dart';
 import 'package:sagahelper/providers/operator_search_provider.dart';
+import 'package:sagahelper/providers/provider_retry.dart';
 import 'package:sagahelper/providers/server_provider.dart';
 
 /// Debe ser top-level: se ejecuta en otro isolate vía `compute`.
@@ -29,10 +32,7 @@ List<Operator> parseOperators(List<List<String>> input) {
 
   List<Operator> opsLists = [];
   operatorsparsed.forEach((key, value) {
-    if ((value['subProfessionId'] as String).startsWith('notchar') ||
-        key.startsWith('trap') ||
-        key.startsWith('token') ||
-        value['isNotObtainable'] == true) {
+    if (!isObtainableOperatorEntry(key, value)) {
     } else {
       opsLists.add(
         Operator.fromJson(
@@ -50,24 +50,6 @@ List<Operator> parseOperators(List<List<String>> input) {
   });
 
   return opsLists;
-}
-
-/// Reintento de Riverpod compartido por los dos FutureProviders de la ficha.
-///
-/// * errores no transitorios → sin reintentos: `FormatException('Update
-///   gamedata')` (faltan archivos locales) y respuestas 4xx (repitirlas solo
-///   empeora el throttle),
-/// * el resto (timeout/red/5xx ya tratados por `withRetry`) → hasta 3
-///   reintentos con backoff 0,5 / 1 / 2 s, igual que el perfil datos.
-Duration? _netRetry(int retryCount, Object error) {
-  if (error is FormatException) return null;
-  if (error is NetException &&
-      error.kind == NetErrorKind.http &&
-      (error.statusCode ?? 500) < 500) {
-    return null;
-  }
-  if (retryCount >= 3) return null;
-  return Duration(milliseconds: 500 << retryCount);
 }
 
 final operatorListProvider = FutureProvider<List<Operator>>(
@@ -90,7 +72,7 @@ final operatorListProvider = FutureProvider<List<Operator>>(
     final bool checkfiles = await currentServerNotifier.existFiles(GameFile.kOpFiles);
     FreezeProbe.phase('op:exist');
 
-    if (!checkfiles) throw const FormatException('Update gamedata');
+    if (!checkfiles) throw const FormatException(kMissingGamedataMessage);
 
     final List<String> fileString = [];
 
@@ -134,9 +116,21 @@ final operatorListProvider = FutureProvider<List<Operator>>(
         );
     FreezeProbe.phase('op:decodes-done');
 
+    // El registro de NEW es secundario: un fallo de Hive no puede tumbar la
+    // lista de operadores.
+    try {
+      await ref.read(operatorNewsProvider.notifier).reconcile(
+            server: currentServerState.server,
+            version: currentServerState.version,
+            operatorIds: completedList.map((op) => op.id).toSet(),
+          );
+    } catch (error) {
+      debugPrint('operator news reconcile failed: $error');
+    }
+
     return completedList;
   },
-  retry: _netRetry,
+  retry: dataProviderRetry,
 );
 
 final filteredOperatorListProvider = FutureProvider<List<Operator>>(
@@ -332,5 +326,5 @@ final filteredOperatorListProvider = FutureProvider<List<Operator>>(
     FreezeProbe.phase('flt:done');
     return list;
   },
-  retry: _netRetry,
+  retry: dataProviderRetry,
 );

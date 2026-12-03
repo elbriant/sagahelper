@@ -87,7 +87,23 @@ enum GameFile {
   buildingSkills('/excel/building_data.json'),
 
   /// module stats
-  moduleDetails('/excel/battle_equip_table.json');
+  moduleDetails('/excel/battle_equip_table.json'),
+
+  /// enemy list: names, levels, abilities
+  ///
+  /// Extra: not part of the core set. It is downloaded on demand, so adding it
+  /// to the core set would make every existing install look outdated.
+  enemyHandbook('/excel/enemy_handbook_table.json'),
+
+  /// item names and icons
+  ///
+  /// Extra: downloaded on demand by the items viewer and the materials helper.
+  itemTable('/excel/item_table.json'),
+
+  /// per-enemy stats (HP, ATK, DEF…) used by the entities viewer
+  ///
+  /// Extra: downloaded on demand when an enemy detail is opened.
+  enemyStats('/levels/enemydata/enemy_database.json');
 
   final String path;
   const GameFile(this.path);
@@ -114,7 +130,30 @@ enum GameFile {
         moduleDetails.path,
       ];
 
-  static Set<String> get kFiles => values.map((e) => e.path).toSet();
+  /// Files downloaded on demand by the features that need them.
+  static List<String> get kExtraFiles => [
+        enemyHandbook.path,
+        itemTable.path,
+      ];
+
+  /// Archivos que SOLO se descargan on-demand: son demasiado grandes para
+  /// meterlos en la descarga completa (la web re-descarga el gamedata en cada
+  /// recarga y no debe arrastrar 11 MB de stats que quizá nadie abra).
+  static List<String> get kOnDemandOnlyFiles => [enemyStats.path];
+
+  /// Files that make the gamedata usable by the main features. The extras are
+  /// NOT here on purpose: `existFiles` decides whether an install is outdated,
+  /// and adding the extras would force a full re-download on every user.
+  static List<String> get kCoreFiles => values
+      .where((e) => !kExtraFiles.contains(e.path) && !kOnDemandOnlyFiles.contains(e.path))
+      .map((e) => e.path)
+      .toList();
+
+  /// Descarga completa: núcleo + extras (los on-demand-only se quedan fuera).
+  static Set<String> get kFiles => values
+      .where((e) => !kOnDemandOnlyFiles.contains(e.path))
+      .map((e) => e.path)
+      .toSet();
 }
 
 final serverProvider = NotifierProvider.family<ServerNotifier, ServerState, Server>(
@@ -140,6 +179,18 @@ class ServerNotifier extends Notifier<ServerState> {
   /// Fachada de acceso a los archivos del servidor (disco/flowder en nativo,
   /// http + caché en memoria en web, ver lib/data/game_data_source.dart).
   late final GameDataSource _source;
+
+  /// Descargas de los archivos extra en vuelo, por archivo: evita que dos
+  /// pantallas que piden el mismo archivo lo descarguen dos veces.
+  final Map<String, Future<bool>> _extraDownloads = {};
+
+  /// Descarga completa en curso: los extras esperan a que termine y
+  /// re-comprueban el archivo antes de abrir otro escritor sobre la ruta.
+  Future<void>? _downloadInFlight;
+
+  /// Borrado de la carpeta en curso: los extras esperan para no escribir en la
+  /// carpeta que se está sustituyendo.
+  Future<void>? _deleteInFlight;
 
   @override
   ServerState build() {
@@ -169,9 +220,129 @@ class ServerNotifier extends Notifier<ServerState> {
     state = state.copyWith(version: version);
   }
 
-  /// [filePaths] null means all files
+  /// [filePaths] null means the core set (see [GameFile.kCoreFiles]).
   Future<bool> existFiles([List<String>? filesPaths]) {
-    return _source.existFiles(filesPaths ?? GameFile.kFiles.toList());
+    return _source.existFiles(filesPaths ?? GameFile.kCoreFiles);
+  }
+
+  /// Descarga los archivos extra indicados (o todos) si no están. No cambia la
+  /// versión del servidor ni borra los datos existentes: son datos que solo
+  /// necesitan las features nuevas.
+  ///
+  /// Devuelve `true` si los extras pedidos quedan disponibles. Las llamadas
+  /// simultáneas sobre el mismo archivo comparten la descarga.
+  Future<bool> ensureExtraFiles({List<String>? files}) async {
+    final List<String> wanted = files ?? GameFile.kExtraFiles;
+    bool ready = true;
+    for (final String file in wanted) {
+      if (!await _ensureExtraFile(file)) ready = false;
+    }
+    return ready;
+  }
+
+  Future<bool> _ensureExtraFile(String file) async {
+    if (await _settleUntilStable(file)) return true;
+
+    // La sonda de conexión resuelve en unos ms: sin esperarla, el primer
+    // estado parece "sin conexión" y la descarga se cancela sin motivo.
+    try {
+      await ref.read(connectivityProvider.future);
+    } catch (_) {
+      // Sin sonda se decide con el estado actual.
+    }
+    if (!ref.read(effectiveIsConnectedProvider)) return false;
+
+    // La sonda puede haber tardado: un borrado o una descarga completa pudo
+    // empezar mientras tanto.
+    if (await _settleUntilStable(file)) return true;
+
+    final Future<bool>? inFlight = _extraDownloads[file];
+    if (inFlight != null) return inFlight;
+
+    final Future<bool> download = _downloadExtraFile(file);
+    _extraDownloads[file] = download;
+    try {
+      return await download;
+    } finally {
+      if (identical(_extraDownloads[file], download)) {
+        _extraDownloads.remove(file);
+      }
+    }
+  }
+
+  /// Espera a que no haya transición en curso y a que el archivo no aparezca
+  /// entre la espera y el registro del extra. La comprobación final y el
+  /// registro ocurren sin `await` intermedio.
+  Future<bool> _settleUntilStable(String file) async {
+    while (true) {
+      await _settleServerTransitions();
+      if (await _fileReady(file)) return true;
+      if (_downloadInFlight == null && _deleteInFlight == null) return false;
+    }
+  }
+
+  Future<bool> _fileReady(String file) async {
+    try {
+      return await existFiles([file]);
+    } catch (_) {
+      // Comprobar no es crítico: si falla, se intenta la descarga igualmente.
+      return false;
+    }
+  }
+
+  /// Espera a que terminen el borrado y la descarga completa en curso, si los
+  /// hay. Se re-evalúa tras cada espera porque una transición puede encadenar
+  /// con otra (borrar y luego descargar).
+  Future<void> _settleServerTransitions() async {
+    while (true) {
+      final Future<void>? full = _downloadInFlight;
+      final Future<void>? deleting = _deleteInFlight;
+      if (full == null && deleting == null) return;
+      final List<Future<void>> pending = <Future<void>>[
+        if (full != null) full,
+        if (deleting != null) deleting,
+      ];
+      try {
+        await Future.wait(pending);
+      } catch (_) {
+        // Un fallo de la transición no debe impedir el reintento del extra.
+      }
+    }
+  }
+
+  Future<bool> _downloadExtraFile(String file) async {
+    final taskId = ref
+        .read(taskerProvider.notifier)
+        .addTask('Preparing ${_fileLabel(file)} download...', watchdog: kTaskWatchdogDownload);
+
+    try {
+      await _source.downloadFiles(
+        [file],
+        onFileDone: (String f) => ref
+            .read(taskerProvider.notifier)
+            .updateTask(taskId, 'Completed ${_fileLabel(f)} download...'),
+        onFileError: (String f, Object error) {
+          ref
+              .read(taskerProvider.notifier)
+              .updateTask(taskId, 'Error with ${_fileLabel(f)}');
+          unawaited(ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 2));
+        },
+      );
+
+      final bool complete = await existFiles([file]);
+      ref.read(taskerProvider.notifier).updateTask(
+            taskId,
+            complete ? 'Completed ${_fileLabel(file)} ≧◡≦' : 'Incomplete ${_fileLabel(file)}',
+          );
+      unawaited(ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 2));
+      return complete;
+    } catch (_) {
+      ref
+          .read(taskerProvider.notifier)
+          .updateTask(taskId, 'Failed to download ${_fileLabel(file)}');
+      unawaited(ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 3));
+      return false;
+    }
   }
 
   Future<String> fetchLastestVersion() async {
@@ -318,6 +489,19 @@ class ServerNotifier extends Notifier<ServerState> {
   }
 
   Future<void> downloadLastest() async {
+    final Future<void>? running = _downloadInFlight;
+    if (running != null) return running;
+
+    final Future<void> operation = _runDownloadLastest();
+    _downloadInFlight = operation;
+    try {
+      await operation;
+    } finally {
+      if (identical(_downloadInFlight, operation)) _downloadInFlight = null;
+    }
+  }
+
+  Future<void> _runDownloadLastest() async {
     // Idempotente: si ya hay una descarga en vuelo (p. ej. checkServer de Home
     // y un deep link de la ficha a la vez), no lanzar otra — la segunda vería
     // el servidor ya borrado.
@@ -371,8 +555,9 @@ class ServerNotifier extends Notifier<ServerState> {
           ref.read(taskerProvider.notifier).updateTask(taskId, 'Error with ${_fileLabel(file)}');
           ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 2);
           state = state.copyWith(state: DataState.error);
+          // Mensaje corto: el detalle técnico (dio/socket) no aporta al usuario.
           SnackBarService.showSnackBar(
-            'Server download error: $error',
+            'Download failed. Retry again later.',
             type: SnackBarType.failure,
           );
         },
@@ -397,8 +582,22 @@ class ServerNotifier extends Notifier<ServerState> {
   }
 
   Future<void> deleteServer() async {
+    final Future<void>? running = _deleteInFlight;
+    if (running != null) return running;
+
+    final Future<void> operation = _deleteServer();
+    _deleteInFlight = operation;
+    try {
+      await operation;
+    } finally {
+      if (identical(_deleteInFlight, operation)) _deleteInFlight = null;
+    }
+  }
+
+  Future<void> _deleteServer() async {
+    _extraDownloads.clear();
     await _source.deleteServer();
-    updateFolderSize();
+    await updateFolderSize();
     await setVersion(null);
 
     state = state.copyWith(state: DataState.unknown);

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gradient_borders/box_borders/gradient_box_border.dart';
+import 'package:sagahelper/components/operator_info_page/new_operator_badge.dart';
 import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/core/asset_service.dart';
 import 'package:sagahelper/core/global_data.dart';
@@ -14,6 +15,7 @@ import 'package:sagahelper/providers/config_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:sagahelper/providers/favorites_provider.dart';
 import 'package:sagahelper/providers/image_fetch_registry.dart';
+import 'package:sagahelper/providers/operator_news_provider.dart';
 import 'package:sagahelper/providers/operator_search_provider.dart';
 import 'package:sagahelper/providers/style_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
@@ -78,6 +80,7 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
     final Operator op = widget.op;
     final int columns = widget.columns;
     final Object? tileScope = widget.scope;
+    final Object? routeScope = ImageFetchScopeToken.of(context);
 
     final String ghAvatarLink = operatorAvatarUrl(op.id);
     final String ghPotraitLink =
@@ -88,6 +91,9 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
     final showFavoriteBadge = ref.watch(configProvider.select((p) => p.showFavoriteBadge));
     final favorites = ref.watch(favoritesProvider);
     final isFavorite = favorites.contains(op.id);
+    final showNewBadge = ref.watch(configProvider.select((p) => p.showNewOperatorBadge));
+    final newOperatorIds = ref.watch(newOperatorIdsProvider);
+    final bool isNewOperator = showNewBadge && newOperatorIds.contains(op.id);
 
     String imgLink = switch (opDisplay) {
       OperatorDisplayMode.avatar => ghAvatarLink,
@@ -358,11 +364,12 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
 
     // Registro token ↔ índice ↔ URLs: el grid reprioriza por scroll/reshape y
     // la ruta vacía el scope al salir. Idempotente por rebuild.
-    if (tileScope != null) {
+    if (tileScope != null && routeScope != null) {
       ImageFetchRegistry.instance.registerTile(
         tileScope,
         index: widget.index,
         urls: [mainImageUrl, subIconUrl],
+        routeScope: routeScope,
       );
     }
 
@@ -468,6 +475,12 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
               ),
             ),
             if (isSplash) splashBottomBar,
+            if (isNewOperator)
+              const Positioned(
+                top: 4,
+                left: 4,
+                child: NewOperatorBadge(),
+              ),
             if (showFavoriteBadge && isFavorite)
               Positioned(
                 top: 4,

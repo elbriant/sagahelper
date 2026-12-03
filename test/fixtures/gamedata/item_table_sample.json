@@ -1,0 +1,1391 @@
+{
+ "items": {
+  "3301": {
+   "itemId": "3301",
+   "name": "Skill Summary - 1",
+   "description": "It records entry-level skills needed by Operators. Even a dummy could master the techniques after a bit of study.",
+   "rarity": "TIER_2",
+   "iconId": "MTL_SKILL1",
+   "overrideBkg": null,
+   "stackIconId": null,
+   "sortId": 80003,
+   "usage": "A book that records basic tactics. Can be used to upgrade Operator skills.",
+   "obtainApproach": null,
+   "hideInItemGet": false,
+   "classifyType": "MATERIAL",
+   "itemType": "MATERIAL",
+   "stageDropList": [
+    {
+     "stageId": "wk_fly_1",
+     "occPer": "ALWAYS",
+     "sortId": 0
+    },
+    {
+     "stageId": "main_01-10",
+     "occPer": "ALWAYS",
+     "sortId": 1
+    }
+   ],
+   "buildingProductList": [],
+   "voucherRelateList": [],
+   "shopRelateInfoList": []
+  },
+  "30011": {
+   "itemId": "30011",
+   "name": "Orirock",
+   "description": "Rich in organics, it is commonly seen in regions where Originium has completely volatilized. Compared to Originium, it is easier to exploit.",
+   "rarity": "TIER_1",
+   "iconId": "MTL_SL_G1",
+   "overrideBkg": null,
+   "stackIconId": null,
+   "sortId": 100040,
+   "usage": "A rock mined from the ground. Can be used for a variety of upgrades and for production in the Factory.",
+   "obtainApproach": null,
+   "hideInItemGet": false,
+   "classifyType": "MATERIAL",
+   "itemType": "MATERIAL",
+   "stageDropList": [
+    {
+     "stageId": "act42side_03",
+     "occPer": "USUAL",
+     "sortId": 0
+    },
+    {
+     "stageId": "act42side_01",
+     "occPer": "USUAL",
+     "sortId": 1
+    },
+    {
+     "stageId": "act42side_02",
+     "occPer": "USUAL",
+     "sortId": 2
+    },
+    {
+     "stageId": "act51side_02",
+     "occPer": "USUAL",
+     "sortId": 3
+    },
+    {
+     "stageId": "act51side_01",
+     "occPer": "USUAL",
+     "sortId": 4
+    },
+    {
+     "stageId": "act41side_01",
+     "occPer": "USUAL",
+     "sortId": 5
+    },
+    {
+     "stageId": "act41side_02",
+     "occPer": "USUAL",
+     "sortId": 6
+    },
+    {
+     "stageId": "act20mini_01",
+     "occPer": "USUAL",
+     "sortId": 7
+    },
+    {
+     "stageId": "act20mini_02",
+     "occPer": "USUAL",
+     "sortId": 8
+    },
+    {
+     "stageId": "act20mini_03",
+     "occPer": "ALMOST",
+     "sortId": 9
+    },
+    {
+     "stageId": "act20mini_04",
+     "occPer": "ALMOST",
+     "sortId": 10
+    },
+    {
+     "stageId": "act49side_01",
+     "occPer": "USUAL",
+     "sortId": 11
+    },
+    {
+     "stageId": "act49side_02",
+     "occPer": "USUAL",
+     "sortId": 12
+    },
+    {
+     "stageId": "act49side_03",
+     "occPer": "USUAL",
+     "sortId": 13
+    },
+    {
+     "stageId": "act40side_03",
+     "occPer": "USUAL",
+     "sortId": 14
+    },
+    {
+     "stageId": "act40side_02",
+     "occPer": "USUAL",
+     "sortId": 15
+    },
+    {
+     "stageId": "act40side_01",
+     "occPer": "USUAL",
+     "sortId": 16
+    },
+    {
+     "stageId": "act48side_01",
+     "occPer": "USUAL",
+     "sortId": 17
+    },
+    {
+     "stageId": "act48side_02",
+     "occPer": "USUAL",
+     "sortId": 18
+    },
+    {
+     "stageId": "act39side_01",
+     "occPer": "USUAL",
+     "sortId": 19
+    },
+    {
+     "stageId": "act39side_02",
+     "occPer": "USUAL",
+     "sortId": 20
+    },
+    {
+     "stageId": "act47side_02",
+     "occPer": "USUAL",
+     "sortId": 21
+    },
+    {
+     "stageId": "act47side_01",
+     "occPer": "USUAL",
+     "sortId": 22
+    },
+    {
+     "stageId": "act38side_02",
+     "occPer": "USUAL",
+     "sortId": 23
+    },
+    {
+     "stageId": "act38side_03",
+     "occPer": "USUAL",
+     "sortId": 24
+    },
+    {
+     "stageId": "act38side_01",
+     "occPer": "USUAL",
+     "sortId": 25
+    },
+    {
+     "stageId": "act46side_03",
+     "occPer": "USUAL",
+     "sortId": 26
+    },
+    {
+     "stageId": "act46side_01",
+     "occPer": "USUAL",
+     "sortId": 27
+    },
+    {
+     "stageId": "act46side_02",
+     "occPer": "USUAL",
+     "sortId": 28
+    },
+    {
+     "stageId": "act37side_03",
+     "occPer": "USUAL",
+     "sortId": 29
+    },
+    {
+     "stageId": "act37side_02",
+     "occPer": "USUAL",
+     "sortId": 30
+    },
+    {
+     "stageId": "act37side_01",
+     "occPer": "USUAL",
+     "sortId": 31
+    },
+    {
+     "stageId": "act45side_02",
+     "occPer": "USUAL",
+     "sortId": 32
+    },
+    {
+     "stageId": "act45side_01",
+     "occPer": "USUAL",
+     "sortId": 33
+    },
+    {
+     "stageId": "act44side_02",
+     "occPer": "USUAL",
+     "sortId": 34
+    },
+    {
+     "stageId": "act44side_01",
+     "occPer": "USUAL",
+     "sortId": 35
+    },
+    {
+     "stageId": "act35side_03",
+     "occPer": "USUAL",
+     "sortId": 36
+    },
+    {
+     "stageId": "act35side_02",
+     "occPer": "USUAL",
+     "sortId": 37
+    },
+    {
+     "stageId": "act35side_01",
+     "occPer": "USUAL",
+     "sortId": 38
+    },
+    {
+     "stageId": "act19mini_04",
+     "occPer": "ALMOST",
+     "sortId": 39
+    },
+    {
+     "stageId": "act19mini_03",
+     "occPer": "ALMOST",
+     "sortId": 40
+    },
+    {
+     "stageId": "act19mini_01",
+     "occPer": "USUAL",
+     "sortId": 41
+    },
+    {
+     "stageId": "act19mini_02",
+     "occPer": "USUAL",
+     "sortId": 42
+    },
+    {
+     "stageId": "act34side_02",
+     "occPer": "USUAL",
+     "sortId": 43
+    },
+    {
+     "stageId": "act34side_01",
+     "occPer": "USUAL",
+     "sortId": 44
+    },
+    {
+     "stageId": "act43side_02",
+     "occPer": "USUAL",
+     "sortId": 45
+    },
+    {
+     "stageId": "act43side_01",
+     "occPer": "USUAL",
+     "sortId": 46
+    },
+    {
+     "stageId": "act33side_02",
+     "occPer": "USUAL",
+     "sortId": 47
+    },
+    {
+     "stageId": "act33side_01",
+     "occPer": "USUAL",
+     "sortId": 48
+    },
+    {
+     "stageId": "act18mini_03",
+     "occPer": "USUAL",
+     "sortId": 49
+    },
+    {
+     "stageId": "act18mini_02",
+     "occPer": "USUAL",
+     "sortId": 50
+    },
+    {
+     "stageId": "act18mini_01",
+     "occPer": "USUAL",
+     "sortId": 51
+    },
+    {
+     "stageId": "act18mini_04",
+     "occPer": "ALMOST",
+     "sortId": 52
+    },
+    {
+     "stageId": "act31side_03",
+     "occPer": "USUAL",
+     "sortId": 53
+    },
+    {
+     "stageId": "act31side_02",
+     "occPer": "USUAL",
+     "sortId": 54
+    },
+    {
+     "stageId": "act31side_01",
+     "occPer": "USUAL",
+     "sortId": 55
+    },
+    {
+     "stageId": "act30side_02",
+     "occPer": "USUAL",
+     "sortId": 56
+    },
+    {
+     "stageId": "act30side_01",
+     "occPer": "USUAL",
+     "sortId": 57
+    },
+    {
+     "stageId": "act30side_03",
+     "occPer": "USUAL",
+     "sortId": 58
+    },
+    {
+     "stageId": "act29side_01",
+     "occPer": "USUAL",
+     "sortId": 59
+    },
+    {
+     "stageId": "act29side_03",
+     "occPer": "USUAL",
+     "sortId": 60
+    },
+    {
+     "stageId": "act29side_02",
+     "occPer": "USUAL",
+     "sortId": 61
+    },
+    {
+     "stageId": "act36side_02",
+     "occPer": "USUAL",
+     "sortId": 62
+    },
+    {
+     "stageId": "act36side_01",
+     "occPer": "USUAL",
+     "sortId": 63
+    },
+    {
+     "stageId": "act28side_03",
+     "occPer": "USUAL",
+     "sortId": 64
+    },
+    {
+     "stageId": "act28side_02",
+     "occPer": "USUAL",
+     "sortId": 65
+    },
+    {
+     "stageId": "act28side_01",
+     "occPer": "USUAL",
+     "sortId": 66
+    },
+    {
+     "stageId": "act17mini_04",
+     "occPer": "ALMOST",
+     "sortId": 67
+    },
+    {
+     "stageId": "act17mini_03",
+     "occPer": "ALMOST",
+     "sortId": 68
+    },
+    {
+     "stageId": "act17mini_02",
+     "occPer": "USUAL",
+     "sortId": 69
+    },
+    {
+     "stageId": "act17mini_01",
+     "occPer": "USUAL",
+     "sortId": 70
+    },
+    {
+     "stageId": "act27side_01",
+     "occPer": "USUAL",
+     "sortId": 71
+    },
+    {
+     "stageId": "act27side_03",
+     "occPer": "USUAL",
+     "sortId": 72
+    },
+    {
+     "stageId": "act27side_02",
+     "occPer": "USUAL",
+     "sortId": 73
+    },
+    {
+     "stageId": "act26side_01",
+     "occPer": "USUAL",
+     "sortId": 74
+    },
+    {
+     "stageId": "act26side_02",
+     "occPer": "USUAL",
+     "sortId": 75
+    },
+    {
+     "stageId": "act26side_03",
+     "occPer": "USUAL",
+     "sortId": 76
+    },
+    {
+     "stageId": "act25side_02",
+     "occPer": "USUAL",
+     "sortId": 77
+    },
+    {
+     "stageId": "act25side_01",
+     "occPer": "USUAL",
+     "sortId": 78
+    },
+    {
+     "stageId": "act25side_03",
+     "occPer": "USUAL",
+     "sortId": 79
+    },
+    {
+     "stageId": "act17d0_02",
+     "occPer": "ALMOST",
+     "sortId": 80
+    },
+    {
+     "stageId": "act17d0_01",
+     "occPer": "ALMOST",
+     "sortId": 81
+    },
+    {
+     "stageId": "act17d0_03",
+     "occPer": "ALWAYS",
+     "sortId": 82
+    },
+    {
+     "stageId": "act32side_01",
+     "occPer": "USUAL",
+     "sortId": 83
+    },
+    {
+     "stageId": "act32side_02",
+     "occPer": "USUAL",
+     "sortId": 84
+    },
+    {
+     "stageId": "act22side_02",
+     "occPer": "USUAL",
+     "sortId": 85
+    },
+    {
+     "stageId": "act22side_01",
+     "occPer": "USUAL",
+     "sortId": 86
+    },
+    {
+     "stageId": "act23side_03",
+     "occPer": "USUAL",
+     "sortId": 87
+    },
+    {
+     "stageId": "act23side_02",
+     "occPer": "USUAL",
+     "sortId": 88
+    },
+    {
+     "stageId": "act23side_01",
+     "occPer": "USUAL",
+     "sortId": 89
+    },
+    {
+     "stageId": "act16mini_01",
+     "occPer": "USUAL",
+     "sortId": 90
+    },
+    {
+     "stageId": "act16mini_04",
+     "occPer": "ALMOST",
+     "sortId": 91
+    },
+    {
+     "stageId": "act16mini_03",
+     "occPer": "ALMOST",
+     "sortId": 92
+    },
+    {
+     "stageId": "act16mini_02",
+     "occPer": "USUAL",
+     "sortId": 93
+    },
+    {
+     "stageId": "act19side_01",
+     "occPer": "USUAL",
+     "sortId": 94
+    },
+    {
+     "stageId": "act19side_02",
+     "occPer": "USUAL",
+     "sortId": 95
+    },
+    {
+     "stageId": "act15mini_04",
+     "occPer": "ALMOST",
+     "sortId": 96
+    },
+    {
+     "stageId": "act15mini_03",
+     "occPer": "ALMOST",
+     "sortId": 97
+    },
+    {
+     "stageId": "act15mini_01",
+     "occPer": "USUAL",
+     "sortId": 98
+    },
+    {
+     "stageId": "act15mini_02",
+     "occPer": "USUAL",
+     "sortId": 99
+    },
+    {
+     "stageId": "act20side_02",
+     "occPer": "USUAL",
+     "sortId": 100
+    },
+    {
+     "stageId": "act20side_01",
+     "occPer": "USUAL",
+     "sortId": 101
+    },
+    {
+     "stageId": "act18side_02",
+     "occPer": "USUAL",
+     "sortId": 102
+    },
+    {
+     "stageId": "act18side_01",
+     "occPer": "USUAL",
+     "sortId": 103
+    },
+    {
+     "stageId": "act16side_02",
+     "occPer": "USUAL",
+     "sortId": 104
+    },
+    {
+     "stageId": "act16side_03",
+     "occPer": "USUAL",
+     "sortId": 105
+    },
+    {
+     "stageId": "act16side_01",
+     "occPer": "USUAL",
+     "sortId": 106
+    },
+    {
+     "stageId": "act14mini_03",
+     "occPer": "ALMOST",
+     "sortId": 107
+    },
+    {
+     "stageId": "act14mini_02",
+     "occPer": "USUAL",
+     "sortId": 108
+    },
+    {
+     "stageId": "act14mini_01",
+     "occPer": "USUAL",
+     "sortId": 109
+    },
+    {
+     "stageId": "act14mini_04",
+     "occPer": "ALMOST",
+     "sortId": 110
+    },
+    {
+     "stageId": "act15side_02",
+     "occPer": "USUAL",
+     "sortId": 111
+    },
+    {
+     "stageId": "act15side_01",
+     "occPer": "USUAL",
+     "sortId": 112
+    },
+    {
+     "stageId": "act15side_03",
+     "occPer": "USUAL",
+     "sortId": 113
+    },
+    {
+     "stageId": "act14side_01",
+     "occPer": "USUAL",
+     "sortId": 114
+    },
+    {
+     "stageId": "act14side_02",
+     "occPer": "USUAL",
+     "sortId": 115
+    },
+    {
+     "stageId": "act14side_03",
+     "occPer": "USUAL",
+     "sortId": 116
+    },
+    {
+     "stageId": "act13side_01",
+     "occPer": "USUAL",
+     "sortId": 117
+    },
+    {
+     "stageId": "act13side_03",
+     "occPer": "USUAL",
+     "sortId": 118
+    },
+    {
+     "stageId": "act13side_02",
+     "occPer": "USUAL",
+     "sortId": 119
+    },
+    {
+     "stageId": "act13mini_03",
+     "occPer": "ALMOST",
+     "sortId": 120
+    },
+    {
+     "stageId": "act13mini_04",
+     "occPer": "ALMOST",
+     "sortId": 121
+    },
+    {
+     "stageId": "act13mini_02",
+     "occPer": "USUAL",
+     "sortId": 122
+    },
+    {
+     "stageId": "act13mini_01",
+     "occPer": "USUAL",
+     "sortId": 123
+    },
+    {
+     "stageId": "act12mini_04",
+     "occPer": "ALMOST",
+     "sortId": 124
+    },
+    {
+     "stageId": "act12mini_03",
+     "occPer": "ALMOST",
+     "sortId": 125
+    },
+    {
+     "stageId": "act12mini_02",
+     "occPer": "USUAL",
+     "sortId": 126
+    },
+    {
+     "stageId": "act12mini_01",
+     "occPer": "USUAL",
+     "sortId": 127
+    },
+    {
+     "stageId": "act11mini_04",
+     "occPer": "ALWAYS",
+     "sortId": 128
+    },
+    {
+     "stageId": "act18d3_03",
+     "occPer": "ALWAYS",
+     "sortId": 129
+    },
+    {
+     "stageId": "act18d3_02",
+     "occPer": "ALMOST",
+     "sortId": 130
+    },
+    {
+     "stageId": "act18d3_01",
+     "occPer": "ALMOST",
+     "sortId": 131
+    },
+    {
+     "stageId": "act10mini_03",
+     "occPer": "ALMOST",
+     "sortId": 132
+    },
+    {
+     "stageId": "act10mini_01",
+     "occPer": "USUAL",
+     "sortId": 133
+    },
+    {
+     "stageId": "act10mini_04",
+     "occPer": "ALMOST",
+     "sortId": 134
+    },
+    {
+     "stageId": "act10mini_02",
+     "occPer": "USUAL",
+     "sortId": 135
+    },
+    {
+     "stageId": "act16d5_03",
+     "occPer": "ALWAYS",
+     "sortId": 136
+    },
+    {
+     "stageId": "act15d0_03",
+     "occPer": "ALWAYS",
+     "sortId": 137
+    },
+    {
+     "stageId": "act9mini_01",
+     "occPer": "ALWAYS",
+     "sortId": 138
+    },
+    {
+     "stageId": "act13d5_02",
+     "occPer": "ALWAYS",
+     "sortId": 139
+    },
+    {
+     "stageId": "act12d0_01",
+     "occPer": "ALWAYS",
+     "sortId": 140
+    },
+    {
+     "stageId": "act11d0_03",
+     "occPer": "ALWAYS",
+     "sortId": 141
+    },
+    {
+     "stageId": "act9d0_01",
+     "occPer": "ALWAYS",
+     "sortId": 142
+    },
+    {
+     "stageId": "act15d5_02",
+     "occPer": "ALWAYS",
+     "sortId": 143
+    },
+    {
+     "stageId": "act13d0_02",
+     "occPer": "ALWAYS",
+     "sortId": 144
+    },
+    {
+     "stageId": "a001_01",
+     "occPer": "ALWAYS",
+     "sortId": 145
+    },
+    {
+     "stageId": "act10d5_02",
+     "occPer": "ALWAYS",
+     "sortId": 146
+    },
+    {
+     "stageId": "act4d0_02",
+     "occPer": "ALWAYS",
+     "sortId": 147
+    },
+    {
+     "stageId": "sub_02-05",
+     "occPer": "ALWAYS",
+     "sortId": 148
+    },
+    {
+     "stageId": "main_00-09",
+     "occPer": "ALWAYS",
+     "sortId": 149
+    }
+   ],
+   "buildingProductList": [],
+   "voucherRelateList": [],
+   "shopRelateInfoList": [
+    {
+     "shopType": "EPGS_SHOP",
+     "shopGroup": 0,
+     "startTs": 1760454000
+    }
+   ]
+  },
+  "4001": {
+   "itemId": "4001",
+   "name": "LMD",
+   "description": "Since the financial crisis, economic decline and political instability have stood in the way of trade. The widespread circulation of Lungmen Dollars has allowed for some recovery in the business world.",
+   "rarity": "TIER_4",
+   "iconId": "GOLD",
+   "overrideBkg": null,
+   "stackIconId": "GOLD_STACK",
+   "sortId": 10201,
+   "usage": "A widely used currency issued by Lungmen.",
+   "obtainApproach": null,
+   "hideInItemGet": false,
+   "classifyType": "NORMAL",
+   "itemType": "GOLD",
+   "stageDropList": [
+    {
+     "stageId": "wk_melee_1",
+     "occPer": "ALWAYS",
+     "sortId": 0
+    },
+    {
+     "stageId": "main_17-01",
+     "occPer": "ALWAYS",
+     "sortId": 1
+    },
+    {
+     "stageId": "main_17-01#s",
+     "occPer": "ALWAYS",
+     "sortId": 2
+    },
+    {
+     "stageId": "main_16-07",
+     "occPer": "ALWAYS",
+     "sortId": 3
+    },
+    {
+     "stageId": "main_16-07#s",
+     "occPer": "ALWAYS",
+     "sortId": 4
+    },
+    {
+     "stageId": "main_15-02",
+     "occPer": "ALWAYS",
+     "sortId": 5
+    },
+    {
+     "stageId": "main_15-02#s",
+     "occPer": "ALWAYS",
+     "sortId": 6
+    },
+    {
+     "stageId": "main_13-07",
+     "occPer": "ALWAYS",
+     "sortId": 7
+    },
+    {
+     "stageId": "tough_13-07",
+     "occPer": "ALWAYS",
+     "sortId": 8
+    },
+    {
+     "stageId": "main_12-01",
+     "occPer": "ALWAYS",
+     "sortId": 9
+    },
+    {
+     "stageId": "tough_12-01",
+     "occPer": "ALWAYS",
+     "sortId": 10
+    },
+    {
+     "stageId": "main_11-08",
+     "occPer": "ALWAYS",
+     "sortId": 11
+    },
+    {
+     "stageId": "tough_11-08",
+     "occPer": "ALWAYS",
+     "sortId": 12
+    },
+    {
+     "stageId": "main_10-07",
+     "occPer": "ALWAYS",
+     "sortId": 13
+    },
+    {
+     "stageId": "tough_10-07",
+     "occPer": "ALWAYS",
+     "sortId": 14
+    },
+    {
+     "stageId": "main_09-01",
+     "occPer": "ALWAYS",
+     "sortId": 15
+    },
+    {
+     "stageId": "main_08-01",
+     "occPer": "ALWAYS",
+     "sortId": 16
+    },
+    {
+     "stageId": "sub_07-1-1",
+     "occPer": "ALWAYS",
+     "sortId": 17
+    },
+    {
+     "stageId": "sub_06-2-2",
+     "occPer": "ALWAYS",
+     "sortId": 18
+    },
+    {
+     "stageId": "sub_05-1-2",
+     "occPer": "ALWAYS",
+     "sortId": 19
+    },
+    {
+     "stageId": "sub_04-2-3",
+     "occPer": "ALWAYS",
+     "sortId": 20
+    },
+    {
+     "stageId": "main_04-01",
+     "occPer": "ALWAYS",
+     "sortId": 21
+    },
+    {
+     "stageId": "main_03-06",
+     "occPer": "ALWAYS",
+     "sortId": 22
+    },
+    {
+     "stageId": "main_02-07",
+     "occPer": "ALWAYS",
+     "sortId": 23
+    },
+    {
+     "stageId": "sub_02-02",
+     "occPer": "ALWAYS",
+     "sortId": 24
+    },
+    {
+     "stageId": "main_01-01",
+     "occPer": "ALWAYS",
+     "sortId": 25
+    }
+   ],
+   "buildingProductList": [],
+   "voucherRelateList": [],
+   "shopRelateInfoList": []
+  },
+  "2001": {
+   "itemId": "2001",
+   "name": "Drill Battle Record",
+   "description": "In such a hostile environment, every operation has the potential for a loss of life. We may be able to save more people if we are well prepared.\nA video record of several battles.",
+   "rarity": "TIER_2",
+   "iconId": "sprite_exp_card_t1",
+   "overrideBkg": null,
+   "stackIconId": "sprite_exp_card_stack_t1",
+   "sortId": 70004,
+   "usage": "A device that stores battle videos. Gives Operators a slight amount of EXP.",
+   "obtainApproach": null,
+   "hideInItemGet": false,
+   "classifyType": "MATERIAL",
+   "itemType": "CARD_EXP",
+   "stageDropList": [
+    {
+     "stageId": "wk_kc_1",
+     "occPer": "ALWAYS",
+     "sortId": 0
+    },
+    {
+     "stageId": "sub_02-03",
+     "occPer": "ALWAYS",
+     "sortId": 1
+    },
+    {
+     "stageId": "main_00-10",
+     "occPer": "ALWAYS",
+     "sortId": 2
+    }
+   ],
+   "buildingProductList": [
+    {
+     "roomType": "MANUFACTURE",
+     "formulaId": "1"
+    }
+   ],
+   "voucherRelateList": [],
+   "shopRelateInfoList": []
+  },
+  "2026recruitment10_1": {
+   "itemId": "2026recruitment10_1",
+   "name": "Type-α Headhunting Permit",
+   "description": "Due to various strategic considerations, Rhodes Island conducted targeted headhunting in addition to batch recruitment in order to seek assistance from individuals with special talents.",
+   "rarity": "TIER_5",
+   "iconId": "2026recruitment10_1",
+   "overrideBkg": null,
+   "stackIconId": null,
+   "sortId": 50107,
+   "usage": "A special permit issued by the Rhodes Island HR Department with specific instructions for the headhunting agency. Can be used to headhunt for 10 Operators.",
+   "obtainApproach": "Store",
+   "hideInItemGet": false,
+   "classifyType": "CONSUME",
+   "itemType": "VOUCHER_CGACHA",
+   "stageDropList": [],
+   "buildingProductList": [],
+   "voucherRelateList": [],
+   "shopRelateInfoList": []
+  },
+  "30062": {
+   "itemId": "30062",
+   "name": "Device",
+   "description": "A set of devices that are relatively complete with numerous valuable components. To make it portable and practical, almost every bit of space around the motherboard is in use.",
+   "rarity": "TIER_2",
+   "iconId": "MTL_SL_BOSS2",
+   "overrideBkg": null,
+   "stackIconId": null,
+   "sortId": 100043,
+   "usage": "An ordinary mechanical device captured from Reunion. Can be used for a variety of upgrades and for production in the Factory.",
+   "obtainApproach": null,
+   "hideInItemGet": false,
+   "classifyType": "MATERIAL",
+   "itemType": "MATERIAL",
+   "stageDropList": [
+    {
+     "stageId": "act42side_05",
+     "occPer": "USUAL",
+     "sortId": 0
+    },
+    {
+     "stageId": "act20mini_06",
+     "occPer": "ALMOST",
+     "sortId": 1
+    },
+    {
+     "stageId": "act49side_04",
+     "occPer": "OFTEN",
+     "sortId": 2
+    },
+    {
+     "stageId": "act40side_05",
+     "occPer": "USUAL",
+     "sortId": 3
+    },
+    {
+     "stageId": "act48side_05",
+     "occPer": "USUAL",
+     "sortId": 4
+    },
+    {
+     "stageId": "act48side_03",
+     "occPer": "OFTEN",
+     "sortId": 5
+    },
+    {
+     "stageId": "act47side_04",
+     "occPer": "USUAL",
+     "sortId": 6
+    },
+    {
+     "stageId": "act38side_06",
+     "occPer": "OFTEN",
+     "sortId": 7
+    },
+    {
+     "stageId": "act38side_04",
+     "occPer": "OFTEN",
+     "sortId": 8
+    },
+    {
+     "stageId": "act46side_06",
+     "occPer": "OFTEN",
+     "sortId": 9
+    },
+    {
+     "stageId": "act37side_05",
+     "occPer": "OFTEN",
+     "sortId": 10
+    },
+    {
+     "stageId": "act45side_03",
+     "occPer": "OFTEN",
+     "sortId": 11
+    },
+    {
+     "stageId": "act44side_04",
+     "occPer": "USUAL",
+     "sortId": 12
+    },
+    {
+     "stageId": "act35side_04",
+     "occPer": "OFTEN",
+     "sortId": 13
+    },
+    {
+     "stageId": "act19mini_05",
+     "occPer": "ALMOST",
+     "sortId": 14
+    },
+    {
+     "stageId": "act43side_05",
+     "occPer": "USUAL",
+     "sortId": 15
+    },
+    {
+     "stageId": "act43side_03",
+     "occPer": "OFTEN",
+     "sortId": 16
+    },
+    {
+     "stageId": "act33side_05",
+     "occPer": "OFTEN",
+     "sortId": 17
+    },
+    {
+     "stageId": "act31side_06",
+     "occPer": "OFTEN",
+     "sortId": 18
+    },
+    {
+     "stageId": "act30side_04",
+     "occPer": "OFTEN",
+     "sortId": 19
+    },
+    {
+     "stageId": "act29side_06",
+     "occPer": "ALMOST",
+     "sortId": 20
+    },
+    {
+     "stageId": "act36side_05",
+     "occPer": "OFTEN",
+     "sortId": 21
+    },
+    {
+     "stageId": "act28side_05",
+     "occPer": "OFTEN",
+     "sortId": 22
+    },
+    {
+     "stageId": "act26side_05",
+     "occPer": "OFTEN",
+     "sortId": 23
+    },
+    {
+     "stageId": "act25side_04",
+     "occPer": "OFTEN",
+     "sortId": 24
+    },
+    {
+     "stageId": "act25side_07",
+     "occPer": "OFTEN",
+     "sortId": 25
+    },
+    {
+     "stageId": "act17d0_06",
+     "occPer": "USUAL",
+     "sortId": 26
+    },
+    {
+     "stageId": "act32side_05",
+     "occPer": "USUAL",
+     "sortId": 27
+    },
+    {
+     "stageId": "act23side_06",
+     "occPer": "USUAL",
+     "sortId": 28
+    },
+    {
+     "stageId": "act23side_05",
+     "occPer": "OFTEN",
+     "sortId": 29
+    },
+    {
+     "stageId": "act16mini_06",
+     "occPer": "ALMOST",
+     "sortId": 30
+    },
+    {
+     "stageId": "act19side_03",
+     "occPer": "USUAL",
+     "sortId": 31
+    },
+    {
+     "stageId": "act19side_05",
+     "occPer": "OFTEN",
+     "sortId": 32
+    },
+    {
+     "stageId": "act20side_04",
+     "occPer": "OFTEN",
+     "sortId": 33
+    },
+    {
+     "stageId": "act20side_06",
+     "occPer": "ALMOST",
+     "sortId": 34
+    },
+    {
+     "stageId": "act18side_03",
+     "occPer": "USUAL",
+     "sortId": 35
+    },
+    {
+     "stageId": "act16side_04",
+     "occPer": "USUAL",
+     "sortId": 36
+    },
+    {
+     "stageId": "act13side_07",
+     "occPer": "ALMOST",
+     "sortId": 37
+    },
+    {
+     "stageId": "act12mini_05",
+     "occPer": "ALMOST",
+     "sortId": 38
+    },
+    {
+     "stageId": "act11mini_05",
+     "occPer": "ALMOST",
+     "sortId": 39
+    },
+    {
+     "stageId": "act18d0_05",
+     "occPer": "USUAL",
+     "sortId": 40
+    },
+    {
+     "stageId": "act16d5_05",
+     "occPer": "OFTEN",
+     "sortId": 41
+    },
+    {
+     "stageId": "act15d0_05",
+     "occPer": "OFTEN",
+     "sortId": 42
+    },
+    {
+     "stageId": "act9mini_03",
+     "occPer": "USUAL",
+     "sortId": 43
+    },
+    {
+     "stageId": "act13d5_04",
+     "occPer": "OFTEN",
+     "sortId": 44
+    },
+    {
+     "stageId": "act8mini_03",
+     "occPer": "USUAL",
+     "sortId": 45
+    },
+    {
+     "stageId": "act12d0_05",
+     "occPer": "OFTEN",
+     "sortId": 46
+    },
+    {
+     "stageId": "act11d0_05",
+     "occPer": "OFTEN",
+     "sortId": 47
+    },
+    {
+     "stageId": "act7mini_03",
+     "occPer": "USUAL",
+     "sortId": 48
+    },
+    {
+     "stageId": "act9d0_05",
+     "occPer": "OFTEN",
+     "sortId": 49
+    },
+    {
+     "stageId": "act15d5_05",
+     "occPer": "USUAL",
+     "sortId": 50
+    },
+    {
+     "stageId": "act13d0_05",
+     "occPer": "USUAL",
+     "sortId": 51
+    },
+    {
+     "stageId": "act6d5_05",
+     "occPer": "ALMOST",
+     "sortId": 52
+    },
+    {
+     "stageId": "sub_03-2-2",
+     "occPer": "ALMOST",
+     "sortId": 53
+    },
+    {
+     "stageId": "main_14-10",
+     "occPer": "ALWAYS",
+     "sortId": 54
+    },
+    {
+     "stageId": "tough_14-10",
+     "occPer": "ALWAYS",
+     "sortId": 55
+    },
+    {
+     "stageId": "main_01-12",
+     "occPer": "USUAL",
+     "sortId": 56
+    },
+    {
+     "stageId": "main_09-02",
+     "occPer": "USUAL",
+     "sortId": 57
+    },
+    {
+     "stageId": "main_08-09",
+     "occPer": "USUAL",
+     "sortId": 58
+    },
+    {
+     "stageId": "sub_05-3-1",
+     "occPer": "USUAL",
+     "sortId": 59
+    },
+    {
+     "stageId": "main_06-10",
+     "occPer": "USUAL",
+     "sortId": 60
+    },
+    {
+     "stageId": "main_10-03",
+     "occPer": "OFTEN",
+     "sortId": 61
+    },
+    {
+     "stageId": "tough_10-03",
+     "occPer": "OFTEN",
+     "sortId": 62
+    }
+   ],
+   "buildingProductList": [
+    {
+     "roomType": "WORKSHOP",
+     "formulaId": "19"
+    }
+   ],
+   "voucherRelateList": [],
+   "shopRelateInfoList": [
+    {
+     "shopType": "EPGS_SHOP",
+     "shopGroup": 0,
+     "startTs": 1760454000
+    }
+   ]
+  },
+  "9999": {
+   "name": "Test Item",
+   "rarity": "WEIRD",
+   "iconId": null,
+   "sortId": 5,
+   "classifyType": "NONE",
+   "itemType": "MATERIAL"
+  }
+ },
+ "expItems": {
+  "2001": {
+   "id": "2001",
+   "gainExp": 200
+  },
+  "2002": {
+   "id": "2002",
+   "gainExp": 400
+  },
+  "2003": {
+   "id": "2003",
+   "gainExp": 1000
+  },
+  "2004": {
+   "id": "2004",
+   "gainExp": 2000
+  }
+ }
+}

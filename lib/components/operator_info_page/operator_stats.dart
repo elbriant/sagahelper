@@ -3,14 +3,21 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:sagahelper/components/materials/material_cost_button.dart';
+import 'package:sagahelper/components/materials/material_cost_sheet.dart';
 import 'package:sagahelper/components/potentials_tile.dart';
 import 'package:sagahelper/components/range_tile.dart';
 import 'package:sagahelper/components/shimmer_loading_mask.dart';
 import 'package:sagahelper/components/stat_tile.dart';
 import 'package:sagahelper/components/styled_buttons.dart';
+import 'package:sagahelper/core/materials/material_costs.dart';
 import 'package:sagahelper/core/snack_bar_service.dart';
+import 'package:sagahelper/models/materials/material_bag.dart';
+import 'package:sagahelper/models/materials/material_baseline.dart';
 import 'package:sagahelper/models/operator.dart';
+import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/operator_context_provider.dart';
+import 'package:sagahelper/providers/operator_material_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
 
 class OperatorStats extends ConsumerStatefulWidget {
@@ -230,6 +237,68 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
         );
   }
 
+  /// Materiales y LMD para llegar al nivel y la promoción seleccionados.
+  void _showProgressMaterials() {
+    final List<dynamic> phases = widget.operator.phases;
+    if (phases.isEmpty) {
+      SnackBarService.showSnackBar('No level data available');
+      return;
+    }
+
+    final Map<String, dynamic> goldConst =
+        ref.read(cacheProvider).cachedGamedataConst ?? const <String, dynamic>{};
+    final MaterialBaseline? baseline =
+        ref.read(operatorBaselineSourceProvider).baselineFor(widget.operator.id);
+
+    int maxLevelOf(int elite) {
+      final Object? phase = phases[elite];
+      final Object? maxLevel = phase is Map ? phase['maxLevel'] : null;
+      return maxLevel is num && maxLevel > 0 ? maxLevel.toInt() : 1;
+    }
+
+    final int targetElite = currentElite.clamp(0, phases.length - 1).toInt();
+    final int targetMaxLevel = maxLevelOf(targetElite);
+    final int toLevel = currentLevel.round().clamp(1, targetMaxLevel).toInt();
+    final MaterialBaseline start = clampedBaseline(
+      baseline: baseline,
+      toElite: targetElite,
+      toLevel: toLevel,
+      maxLevelOf: maxLevelOf,
+    );
+
+    final MaterialBag bag = progressCost(
+      phases: phases,
+      rarity: widget.operator.rarity,
+      goldConst: goldConst,
+      fromElite: start.elite,
+      fromLevel: start.level,
+      toElite: targetElite,
+      toLevel: toLevel,
+    );
+
+    final Object? lastPhase = phases.last;
+    final Object? lastMaxLevel = lastPhase is Map ? lastPhase['maxLevel'] : null;
+    final int fullLevel =
+        lastMaxLevel is num && lastMaxLevel > 0 ? lastMaxLevel.toInt() : 1;
+
+    showMaterialCostSheet(
+      context: context,
+      title: 'Level · E$targetElite Lv$toLevel',
+      bag: bag,
+      // La vista por fase muestra la progresión completa (hasta el máximo del
+      // operador); el resumen sigue siendo hasta la selección.
+      steps: progressSteps(
+        phases: phases,
+        rarity: widget.operator.rarity,
+        goldConst: goldConst,
+        fromElite: 0,
+        fromLevel: 1,
+        toElite: phases.length - 1,
+        toLevel: fullLevel,
+      ),
+    );
+  }
+
   void toggleTrustFlag() {
     setState(() {
       maxTrustFlag = !maxTrustFlag;
@@ -395,6 +464,10 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                       ),
                       Text(currentLevel.toStringAsFixed(0).padLeft(2, '  ')),
                     ],
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: MaterialCostButton(onPressed: _showProgressMaterials),
                   ),
                 ],
               ),

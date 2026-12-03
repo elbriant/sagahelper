@@ -16,9 +16,13 @@ import 'package:sagahelper/models/config/config_manager.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart' show LocalDataManager;
 import 'package:sagahelper/models/context_data.dart';
 import 'package:sagahelper/models/favorites/favorites_manager.dart';
+import 'package:sagahelper/models/materials/material_plan_store.dart';
+import 'package:sagahelper/models/news/operator_news_store.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/context_provider.dart';
 import 'package:sagahelper/providers/favorites_provider.dart';
+import 'package:sagahelper/providers/material_plan_provider.dart';
+import 'package:sagahelper/providers/operator_news_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:system_theme/system_theme.dart';
 import 'package:flutter_logs/flutter_logs.dart';
@@ -155,12 +159,22 @@ void main() async {
   final favoritesManager = FavoritesManager();
   await favoritesManager.init();
 
+  FreezeProbe.phase('main:news');
+  final operatorNewsStore = OperatorNewsStore();
+  await operatorNewsStore.init();
+
+  FreezeProbe.phase('main:plans');
+  final materialPlanStore = MaterialPlanStore();
+  await materialPlanStore.init();
+
   FreezeProbe.phase('main:container');
   final providerContainer = ProviderContainer(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(sharedPreferences),
       favoritesManagerProvider.overrideWithValue(favoritesManager),
       configBoxProvider.overrideWithValue(configBox),
+      operatorNewsStoreProvider.overrideWithValue(operatorNewsStore),
+      materialPlanStoreProvider.overrideWithValue(materialPlanStore),
     ],
   );
 

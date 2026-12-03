@@ -8,6 +8,7 @@ import 'package:sagahelper/components/stat_tile.dart';
 import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/core/global_data.dart';
 import 'package:sagahelper/core/navigation_service.dart';
+import 'package:sagahelper/core/app_sheet.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/components/entity.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
@@ -114,6 +115,7 @@ abstract final class PopupDialog {
     String? currentVersion,
   }) {
     showModalBottomSheet<void>(
+      constraints: appSheetConstraints(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -142,7 +144,8 @@ abstract final class PopupDialog {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   child: Row(
                     children: [
                       Expanded(
@@ -179,14 +182,16 @@ abstract final class PopupDialog {
                 Expanded(
                   child: SingleChildScrollView(
                     controller: scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 12,),
                     child: MarkdownBody(data: body),
                   ),
                 ),
                 const Divider(height: 1),
                 SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
@@ -278,7 +283,9 @@ class _EntityViewWidget extends ConsumerWidget {
                   width: 2.0,
                   strokeAlign: BorderSide.strokeAlignOutside,
                 ),
-                color: HSLColor.fromColor(rarityColors[0]).withLightness(0.10).toColor(),
+                color: HSLColor.fromColor(rarityColors[0])
+                    .withLightness(0.10)
+                    .toColor(),
               ),
               child: StoredFadeInImage(
                 filename: '${entity.id}.png',
@@ -291,7 +298,6 @@ class _EntityViewWidget extends ConsumerWidget {
             const SizedBox(
               height: 6.0,
             ),
-
             Card.filled(
               child: Padding(
                 padding: const EdgeInsets.all(8.0),
@@ -316,7 +322,6 @@ class _EntityViewWidget extends ConsumerWidget {
             const SizedBox(
               height: 6.0,
             ),
-
             StyledText(
               text: "<i-sub>Stats changes based on operator's stats</i-sub>",
               textAlign: TextAlign.start,
@@ -326,14 +331,21 @@ class _EntityViewWidget extends ConsumerWidget {
             Table(
               border: TableBorder.symmetric(
                 inside: BorderSide(
-                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.4),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .outline
+                      .withValues(alpha: 0.4),
                 ),
               ),
-              columnWidths: const {0: FlexColumnWidth(0.45), 1: FlexColumnWidth(0.55)},
+              columnWidths: const {
+                0: FlexColumnWidth(0.45),
+                1: FlexColumnWidth(0.55),
+              },
               children: [
                 TableRow(
                   children: [
-                    StatTileList(stat: 'HP', value: getStat('maxHp', elite, level)),
+                    StatTileList(
+                        stat: 'HP', value: getStat('maxHp', elite, level),),
                     StatTileList(
                       stat: 'Redeploy',
                       value: '${getStat('respawnTime', elite, level)} sec',
@@ -342,14 +354,19 @@ class _EntityViewWidget extends ConsumerWidget {
                 ),
                 TableRow(
                   children: [
-                    StatTileList(stat: 'ATK', value: getStat('atk', elite, level)),
-                    StatTileList(stat: 'Block', value: getStat('blockCnt', elite, level)),
+                    StatTileList(
+                        stat: 'ATK', value: getStat('atk', elite, level),),
+                    StatTileList(
+                        stat: 'Block',
+                        value: getStat('blockCnt', elite, level),),
                   ],
                 ),
                 TableRow(
                   children: [
-                    StatTileList(stat: 'DEF', value: getStat('def', elite, level)),
-                    StatTileList(stat: 'DP Cost', value: getStat('cost', elite, level)),
+                    StatTileList(
+                        stat: 'DEF', value: getStat('def', elite, level),),
+                    StatTileList(
+                        stat: 'DP Cost', value: getStat('cost', elite, level),),
                   ],
                 ),
                 TableRow(
@@ -372,7 +389,6 @@ class _EntityViewWidget extends ConsumerWidget {
             Center(
               child: RangeTile.smol(entity.rangeId),
             ),
-
             Visibility(
               visible: entity.talents.isNotNull,
               child: Builder(
@@ -394,7 +410,8 @@ class _EntityViewWidget extends ConsumerWidget {
                         talentElites.add(thisTalentCandidateElite);
                       }
 
-                      int thisTalentCandidatePot = candidate["requiredPotentialRank"];
+                      int thisTalentCandidatePot =
+                          candidate["requiredPotentialRank"];
                       if (!talentPots.contains(thisTalentCandidatePot)) {
                         talentPots.add(thisTalentCandidatePot);
                       }
@@ -412,37 +429,44 @@ class _EntityViewWidget extends ConsumerWidget {
                     orElse: () => talentPots.first,
                   );
 
-                  List<Widget?> talentWidgets = List.generate(entity.talents!.length, (index) {
+                  List<Widget?> talentWidgets =
+                      List.generate(entity.talents!.length, (index) {
                     if (entity.talents![index]["candidates"] == null) {
                       return null;
                     }
 
-                    Map? candidate = (entity.talents![index]["candidates"] as List).lastWhere(
+                    Map? candidate =
+                        (entity.talents![index]["candidates"] as List)
+                            .lastWhere(
                       (candidate) {
                         int thisTalentCandidateElite = int.parse(
                           (candidate["unlockCondition"]["phase"] as String)
                               .replaceFirst('PHASE_', ''),
                         );
-                        int thisTalentCandidatePot = candidate["requiredPotentialRank"];
+                        int thisTalentCandidatePot =
+                            candidate["requiredPotentialRank"];
                         return (minElite) >= thisTalentCandidateElite &&
                             (minPot) >= thisTalentCandidatePot;
                       },
                       orElse: () => null,
                     );
 
-                    if (candidate != null && candidate["isHideTalent"] == true) {
+                    if (candidate != null &&
+                        candidate["isHideTalent"] == true) {
                       return null;
                     }
 
                     bool unlocked = (candidate != null);
 
-                    final talentText = (candidate?["description"] as String?)?.akRichTextParser() ??
+                    final talentText = (candidate?["description"] as String?)
+                            ?.akRichTextParser() ??
                         '<i-sub> no description </i-sub>';
 
                     List<Widget> extraSlots = [
                       if (candidate?["rangeId"] != null &&
                           (candidate?["blackboard"] as List).singleWhere(
-                                (e) => e?["key"] == "talent_override_rangeid_flag",
+                                (e) =>
+                                    e?["key"] == "talent_override_rangeid_flag",
                                 orElse: () => null,
                               )?["value"] ==
                               1.0)
@@ -461,14 +485,20 @@ class _EntityViewWidget extends ConsumerWidget {
                               duration: const Duration(milliseconds: 150),
                               margin: const EdgeInsets.only(bottom: 8.0),
                               decoration: BoxDecoration(
-                                color: unlocked ? Theme.of(context).colorScheme.primary : null,
+                                color: unlocked
+                                    ? Theme.of(context).colorScheme.primary
+                                    : null,
                                 borderRadius: BorderRadius.circular(12),
                                 border: unlocked
                                     ? Border.all(
-                                        color: Theme.of(context).colorScheme.primary,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
                                       )
                                     : Border.all(
-                                        color: Theme.of(context).colorScheme.outline,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .outline,
                                       ),
                               ),
                               padding: const EdgeInsets.symmetric(
@@ -476,9 +506,10 @@ class _EntityViewWidget extends ConsumerWidget {
                                 vertical: 2.0,
                               ),
                               child: StyledText(
-                                text:
-                                    (entity.talents![index]["candidates"] as List).first["name"] ??
-                                        '<i-sub> no name </i-sub>',
+                                text: (entity.talents![index]["candidates"]
+                                            as List)
+                                        .first["name"] ??
+                                    '<i-sub> no name </i-sub>',
                                 style: TextStyle(
                                   color: unlocked
                                       ? Theme.of(context).colorScheme.onPrimary
@@ -507,7 +538,8 @@ class _EntityViewWidget extends ConsumerWidget {
                               duration: const Duration(milliseconds: 250),
                               curve: Curves.ease,
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceEvenly,
                                 children: extraSlots,
                               ),
                             ),
@@ -517,10 +549,13 @@ class _EntityViewWidget extends ConsumerWidget {
                     );
                   });
 
-                  if (talentWidgets.nullParser().isEmpty) return const SizedBox.shrink();
+                  if (talentWidgets.nullParser().isEmpty) {
+                    return const SizedBox.shrink();
+                  }
 
                   return Column(
-                    children: List.generate(1 + entity.talents!.length, (index) {
+                    children:
+                        List.generate(1 + entity.talents!.length, (index) {
                       if (index == 0) {
                         return SizedBox(
                           width: double.maxFinite,
@@ -543,34 +578,40 @@ class _EntityViewWidget extends ConsumerWidget {
             const SizedBox(
               height: 6.0,
             ),
-
             Visibility(
               visible: entity.skills.isNotNull,
               child: Consumer(
                 builder: (context, ref, child) {
                   int currentSelectedSkill = skill == -1
-                      ? entity.skills!.lastIndexWhere((e) => (e["skillId"] != null))
+                      ? entity.skills!
+                          .lastIndexWhere((e) => (e["skillId"] != null))
                       : skill;
 
-                  if (currentSelectedSkill == -1) return const SizedBox.shrink();
+                  if (currentSelectedSkill == -1) {
+                    return const SizedBox.shrink();
+                  }
 
                   Map selectedSkill = entity.skills![currentSelectedSkill];
 
-                  if (selectedSkill["skillId"] == null) return const SizedBox.shrink();
+                  if (selectedSkill["skillId"] == null) {
+                    return const SizedBox.shrink();
+                  }
 
-                  Map skillDetail =
-                      ref.read(cacheProvider).cachedSkillTable![selectedSkill["skillId"]];
+                  Map skillDetail = ref
+                      .read(cacheProvider)
+                      .cachedSkillTable![selectedSkill["skillId"]];
 
                   int currentSkillLevel = skillLv == -1
-                      ? (ref.read(cacheProvider).cachedSkillTable![selectedSkill["skillId"]]
-                                  ["levels"] as List)
+                      ? (ref.read(cacheProvider).cachedSkillTable![
+                                  selectedSkill["skillId"]]["levels"] as List)
                               .length -
                           1
                       : skillLv;
 
                   Map skillDetailLv = ref
-                      .read(cacheProvider)
-                      .cachedSkillTable![selectedSkill["skillId"]]["levels"][currentSkillLevel];
+                          .read(cacheProvider)
+                          .cachedSkillTable![selectedSkill["skillId"]]["levels"]
+                      [currentSkillLevel];
 
                   return Column(
                     children: [
@@ -604,12 +645,16 @@ class _EntityViewWidget extends ConsumerWidget {
                                 alignment: AlignmentDirectional.centerStart,
                                 children: [
                                   Container(
-                                    margin: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                                    margin: const EdgeInsets.only(
+                                        bottom: 8.0, top: 8.0,),
                                     decoration: BoxDecoration(
-                                      color: Theme.of(context).colorScheme.primary,
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: Theme.of(context).colorScheme.outline,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .outline,
                                       ),
                                     ),
                                     padding: const EdgeInsets.only(
@@ -621,7 +666,9 @@ class _EntityViewWidget extends ConsumerWidget {
                                     child: Text(
                                       '${skillDetailLv["name"]}',
                                       style: TextStyle(
-                                        color: Theme.of(context).colorScheme.onPrimary,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onPrimary,
                                       ),
                                     ),
                                   ),
@@ -633,7 +680,9 @@ class _EntityViewWidget extends ConsumerWidget {
                                           Theme.of(context).colorScheme.primary,
                                         ).withLightness(0.10).toColor(),
                                         border: Border.all(
-                                          color: Theme.of(context).colorScheme.outline,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .outline,
                                         ),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
@@ -659,7 +708,8 @@ class _EntityViewWidget extends ConsumerWidget {
                                 height: 8.0,
                               ),
                               StyledText(
-                                text: ((skillDetailLv["description"] as String?) ??
+                                text: ((skillDetailLv["description"]
+                                            as String?) ??
                                         '<i-sub> no description </i-sub>')
                                     .akRichTextParser()
                                     .varParser(skillDetailLv["blackboard"]),

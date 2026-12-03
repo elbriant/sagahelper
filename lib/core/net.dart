@@ -51,6 +51,13 @@ const List<double> kNetDataBackoff = [0.5, 1.0, 2.0];
 /// Perfil **gamedata**: 60 s sin progreso por archivo, sin límite total.
 const Duration kNetDownloadIdleTimeout = Duration(seconds: 60);
 
+/// Perfil **descarga web**: los archivos grandes (enemy_database 11–16 MB) no
+/// caben en el perfil de datos de 15 s en conexiones lentas. Un timeout amplio
+/// y sin reintentos evita repetir la descarga completa desde cero.
+const Duration kNetWebDownloadTimeout = Duration(minutes: 10);
+const int kNetWebDownloadRetries = 0;
+const List<double> kNetWebDownloadBackoff = <double>[];
+
 /// Ejecuta **un solo intento** con [timeout] y clasificación de red:
 /// 4xx/5xx ⇒ [NetException] http (quien llama decide si reintenta con
 /// [isRetryableNetError]); timeout/transporte ⇒ timeout/network; cualquier

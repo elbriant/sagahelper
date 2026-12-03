@@ -18,6 +18,10 @@ class GameDataSource {
 
   final String serverLocalPath;
 
+  int _downloadGeneration = 0;
+  final Set<DownloaderCore> _activeCores = <DownloaderCore>{};
+  final Set<Completer<void>> _pendingDownloads = <Completer<void>>{};
+
   String _getSafePath(String relativePath) {
     final cleanPath = relativePath.startsWith('/') ? relativePath.substring(1) : relativePath;
     return p.join(serverLocalPath, cleanPath);
@@ -54,11 +58,15 @@ class GameDataSource {
     void Function(String relativePath)? onFileDone,
     void Function(String relativePath, Object error)? onFileError,
   }) async {
+    final int generation = _downloadGeneration;
     final downloadTasks = <Future<void>>[];
     Object? firstError;
 
     for (final file in relativePaths) {
+      if (generation != _downloadGeneration) break;
+
       final completer = Completer<void>();
+      _pendingDownloads.add(completer);
       // Evita un error no controlado si el timer vence sin `Future.wait` suscrito.
       unawaited(completer.future.catchError((Object _) {}));
       final url = '$serverLink$file';
@@ -68,6 +76,13 @@ class GameDataSource {
       void stopIdleTimer() {
         idleTimer?.cancel();
         idleTimer = null;
+      }
+
+      void settleCompleter() {
+        _pendingDownloads.remove(completer);
+        final core = activeCore;
+        activeCore = null;
+        if (core != null) _activeCores.remove(core);
       }
 
       void startIdleTimer() {
@@ -81,7 +96,7 @@ class GameDataSource {
             return;
           }
           final core = activeCore;
-          activeCore = null;
+          settleCompleter();
           // Cancela el core para que un reintento no deje dos escritores sobre
           // el mismo archivo.
           if (core != null && !core.isCancelled) {
@@ -105,7 +120,7 @@ class GameDataSource {
         file: File(_getSafePath(file)),
         onDone: () {
           stopIdleTimer();
-          activeCore = null;
+          settleCompleter();
           if (completer.isCompleted) {
             return;
           }
@@ -114,7 +129,7 @@ class GameDataSource {
         },
         onError: (e) {
           stopIdleTimer();
-          activeCore = null;
+          settleCompleter();
           if (completer.isCompleted) {
             return;
           }
@@ -130,15 +145,34 @@ class GameDataSource {
       onFileStart?.call(file);
       startIdleTimer();
       try {
-        activeCore = await withRetry(
+        final core = await withRetry(
           () => Flowder.download(url, downloaderUtils),
           timeout: kNetDataTimeout,
           retries: 0,
           url: url,
         );
+        if (generation != _downloadGeneration) {
+          stopIdleTimer();
+          _pendingDownloads.remove(completer);
+          unawaited(core.cancel().catchError((Object _) {}));
+          if (!completer.isCompleted) {
+            completer.completeError(
+              NetException(
+                kind: NetErrorKind.network,
+                message: 'Download cancelled',
+                url: url,
+              ),
+            );
+          }
+          break;
+        }
+        if (completer.isCompleted) continue;
+        activeCore = core;
+        _activeCores.add(core);
         downloadTasks.add(completer.future);
       } catch (e) {
         stopIdleTimer();
+        _pendingDownloads.remove(completer);
         completer.future.ignore();
         if (!completer.isCompleted) {
           completer.completeError(e);
@@ -159,7 +193,37 @@ class GameDataSource {
     }
   }
 
+  /// Invalida las descargas en curso y cancela sus cores para que no sigan
+  /// escribiendo en la carpeta que se va a borrar.
+  Future<void> _cancelDownloads() async {
+    _downloadGeneration++;
+    final List<Completer<void>> pending = _pendingDownloads.toList();
+    _pendingDownloads.clear();
+    for (final Completer<void> completer in pending) {
+      if (!completer.isCompleted) {
+        completer.completeError(
+          const NetException(
+            kind: NetErrorKind.network,
+            message: 'Download cancelled',
+          ),
+        );
+      }
+    }
+
+    final List<DownloaderCore> cores = _activeCores.toList();
+    _activeCores.clear();
+    for (final DownloaderCore core in cores) {
+      if (core.isCancelled) continue;
+      try {
+        await core.cancel();
+      } catch (_) {
+        // El archivo puede haberse borrado ya; la cancelación es best-effort.
+      }
+    }
+  }
+
   Future<void> deleteServer() async {
+    await _cancelDownloads();
     if (await Directory(serverLocalPath).exists()) {
       await Directory(serverLocalPath).delete(recursive: true);
     }

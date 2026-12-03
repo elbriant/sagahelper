@@ -62,4 +62,29 @@ extension ResponsiveContext on BuildContext {
     final int columns = (effective / minTile).floor();
     return columns < min ? min : columns;
   }
+
+  /// Padding de una página de grid cuyo body vive detrás de un AppBar
+  /// translúcido.
+  ///
+  /// `MediaQuery.padding.top` ya incluye la altura del AppBar cuando el
+  /// Scaffold usa `extendBodyBehindAppBar`; no se suma `kToolbarHeight`.
+  EdgeInsets get gridPagePadding {
+    final bool compact = isCompact;
+    return EdgeInsets.fromLTRB(
+      compact ? 8.0 : 24.0,
+      MediaQuery.paddingOf(this).top + (compact ? 4.0 : 12.0),
+      compact ? 8.0 : 24.0,
+      MediaQuery.paddingOf(this).bottom + 24.0,
+    );
+  }
+
+  /// Separación entre tiles de un grid de cards (8 compact, 16 ancho).
+  double get gridSpacing => isCompact ? 8.0 : 16.0;
 }
+
+/// Ancho mínimo de tile del visor de items.
+const double kItemTileMinWidthCompact = 118.0;
+const double kItemTileMinWidthWide = 160.0;
+
+double itemTileMinWidth(BuildContext context) =>
+    context.isCompact ? kItemTileMinWidthCompact : kItemTileMinWidthWide;

@@ -109,6 +109,10 @@ class ImageFetchQueue {
   int _cancelledCount = 0;
   bool _pumpScheduled = false;
 
+  /// Un cliente por sesión: `http.get` creaba uno por imagen y multiplicaba los
+  /// handshakes contra el CDN. La cola vive toda la app, así que no se cierra.
+  final http.Client _client = http.Client();
+
   /// Retenciones activas de despacho: mientras >0 el pump no gasta slots.
   /// Cada `holdDispatch()` se empareja con un `releaseDispatch()` en el
   /// post-frame del scroll que lo pidió.
@@ -408,7 +412,7 @@ class ImageFetchQueue {
   /// `isRetryableNetError`.
   Future<Uint8List> _download(String url) async {
     final response = await netAttempt(
-      () => http.get(Uri.parse(url)),
+      () => _client.get(Uri.parse(url)),
       timeout: kNetImageTimeout,
       url: url,
     );

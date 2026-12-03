@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Gamedata de prueba servido por HTTP local. Solo en builds debug. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'package:sagahelper/core/themes.dart' show allCustomThemes, CustomTheme;
 import 'package:sagahelper/models/config/types.dart' show OperatorDisplayMode;
+import 'package:sagahelper/models/entities/catalog_options.dart';
 import 'package:sagahelper/models/filters.dart' show OperatorSortingType;
 import 'package:sagahelper/providers/server_provider.dart' show Server;
 
@@ -48,6 +49,12 @@ class PersistentSettings {
   final bool useOperatorColorTheme;
   final bool audioDownloadConfirmation;
 
+  /// Marca los operadores añadidos en la última actualización de gamedata.
+  final bool showNewOperatorBadge;
+
+  /// Ajustes del visor de entidades (tipos visibles, variantes, columnas).
+  final CatalogOptions entityViewerOptions;
+
   int get customThemeIndex {
     return allCustomThemes.indexOf(customTheme);
   }
@@ -79,6 +86,8 @@ class PersistentSettings {
     required this.showFavoriteBadge,
     required this.useOperatorColorTheme,
     required this.audioDownloadConfirmation,
+    required this.showNewOperatorBadge,
+    required this.entityViewerOptions,
   });
 
   PersistentSettings copyWith({
@@ -108,6 +117,8 @@ class PersistentSettings {
     bool? showFavoriteBadge,
     bool? useOperatorColorTheme,
     bool? audioDownloadConfirmation,
+    bool? showNewOperatorBadge,
+    CatalogOptions? entityViewerOptions,
   }) {
     return PersistentSettings(
       currentServer: currentServer ?? this.currentServer,
@@ -147,6 +158,8 @@ class PersistentSettings {
           useOperatorColorTheme ?? this.useOperatorColorTheme,
       audioDownloadConfirmation:
           audioDownloadConfirmation ?? this.audioDownloadConfirmation,
+      showNewOperatorBadge: showNewOperatorBadge ?? this.showNewOperatorBadge,
+      entityViewerOptions: entityViewerOptions ?? this.entityViewerOptions,
     );
   }
 }

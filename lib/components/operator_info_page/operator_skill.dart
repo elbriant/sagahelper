@@ -1,8 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:sagahelper/components/materials/material_cost_button.dart';
+import 'package:sagahelper/components/materials/material_cost_sheet.dart';
 import 'package:sagahelper/components/shimmer_loading_mask.dart';
+import 'package:sagahelper/core/materials/material_costs.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
+import 'package:sagahelper/models/materials/material_bag.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/operator_context_provider.dart';
@@ -353,6 +357,38 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
     return widgets;
   }
 
+  /// Materiales para subir la skill seleccionada al nivel marcado.
+  ///
+  /// El selector de niveles va de 0 a 9; el nivel de skill es base 1.
+  void _showSkillMaterials() {
+    final List<dynamic> skills = widget.operator.skills;
+    if (skill >= skills.length) return;
+
+    final Object? raw = skills[skill];
+    final Object? mastery = raw is Map ? raw['specializeLevelUpData'] : null;
+    final int toLevel = skillLevel + 1;
+
+    final MaterialBag bag = skillCost(
+      allSkillLvlup: widget.operator.skillLvlMats,
+      specializeLevelUpData: mastery is List ? mastery : const <dynamic>[],
+      fromLevel: 1,
+      toLevel: toLevel,
+    );
+
+    showMaterialCostSheet(
+      context: context,
+      title: 'Skill ${skill + 1} · Lv 1 → $toLevel',
+      bag: bag,
+      // Todas las fases de la skill (1→2 … M2→M3), no solo hasta el nivel actual.
+      steps: skillSteps(
+        allSkillLvlup: widget.operator.skillLvlMats,
+        specializeLevelUpData: mastery is List ? mastery : const <dynamic>[],
+        fromLevel: 1,
+        toLevel: kSkillMaxLevel,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder(
@@ -602,6 +638,10 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                 ),
                               ),
                             ],
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: MaterialCostButton(onPressed: _showSkillMaterials),
                           ),
                           const SizedBox(height: 6.0),
                           Wrap(

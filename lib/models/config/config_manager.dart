@@ -6,6 +6,7 @@ import 'package:sagahelper/core/operator_grid.dart' show normalizeOperatorColumn
 import 'package:sagahelper/core/themes.dart' show allCustomThemes, dynamicTheme;
 import 'package:sagahelper/models/config/persistent_settings.dart';
 import 'package:sagahelper/models/config/types.dart' show OperatorDisplayMode;
+import 'package:sagahelper/models/entities/catalog_options.dart';
 import 'package:sagahelper/models/filters.dart' show OperatorSortingType;
 import 'package:sagahelper/providers/server_provider.dart' show Server;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,7 +76,14 @@ enum ConfigKeys {
 
   useOperatorColorTheme('settings_useOperatorColorTheme'),
 
-  audioDownloadConfirmation('settings_audioDownloadConfirmation');
+  audioDownloadConfirmation('settings_audioDownloadConfirmation'),
+
+  /// Marca los operadores añadidos en la última actualización de gamedata.
+  showNewOperatorBadge('operator_showNewBadge'),
+
+  /// Ajustes del visor de entidades (JSON): tipos visibles, variantes,
+  /// enemigos ocultos y columnas.
+  entityViewerSettings('entityViewerSettings');
 
   final String key;
 
@@ -181,6 +189,8 @@ class ConfigManager {
       showFavoriteBadge: _getBool(ConfigKeys.showFavoriteBadge) ?? true,
       useOperatorColorTheme: _getBool(ConfigKeys.useOperatorColorTheme) ?? false,
       audioDownloadConfirmation: _getBool(ConfigKeys.audioDownloadConfirmation) ?? true,
+      showNewOperatorBadge: _getBool(ConfigKeys.showNewOperatorBadge) ?? true,
+      entityViewerOptions: CatalogOptions.fromJsonString(_getString(ConfigKeys.entityViewerSettings)),
     );
   }
 

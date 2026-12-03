@@ -18,8 +18,12 @@ import 'package:sagahelper/pages/settings/settings_page.dart';
 import 'package:sagahelper/pages/tools/recruitment_page.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/tasker_provider.dart';
+import 'package:sagahelper/routes/entity_info_route.dart';
+import 'package:sagahelper/routes/entities_route.dart';
 import 'package:sagahelper/routes/home_route.dart';
 import 'package:sagahelper/routes/info_route.dart';
+import 'package:sagahelper/routes/items_route.dart';
+import 'package:sagahelper/routes/materials_route.dart';
 import 'package:sagahelper/routes/operator_info_route.dart';
 import 'package:sagahelper/routes/operators_route.dart';
 import 'package:sagahelper/routes/settings_route.dart';
@@ -107,6 +111,24 @@ final _router = GoRouter(
     GoRoute(
       path: '/tools/recruitment',
       builder: (context, state) => const RecruitmentPage(),
+    ),
+    GoRoute(
+      path: '/extra/items',
+      builder: (context, state) => const ItemsPage(),
+    ),
+    GoRoute(
+      path: '/extra/entities',
+      builder: (context, state) => const EntitiesPage(),
+    ),
+    GoRoute(
+      path: '/extra/entities/:id',
+      builder: (context, state) => EntityInfoRoute(
+        entityId: state.pathParameters['id']!,
+      ),
+    ),
+    GoRoute(
+      path: '/tools/materials',
+      builder: (context, state) => const MaterialsPage(),
     ),
     GoRoute(
       path: '/more/settings',

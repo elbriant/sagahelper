@@ -3,15 +3,19 @@ import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:sagahelper/components/materials/material_cost_button.dart';
+import 'package:sagahelper/components/materials/material_cost_sheet.dart';
 import 'package:sagahelper/components/range_tile.dart';
 import 'package:sagahelper/components/shimmer_loading_mask.dart';
 import 'package:sagahelper/components/stat_tile.dart';
 import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/components/styled_buttons.dart';
 import 'package:sagahelper/core/cached_image_provider.dart';
+import 'package:sagahelper/core/app_sheet.dart';
 import 'package:sagahelper/core/global_data.dart';
-import 'package:sagahelper/core/responsive.dart';
+import 'package:sagahelper/core/materials/material_costs.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
+import 'package:sagahelper/models/materials/material_bag.dart';
 import 'package:sagahelper/models/operator.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
@@ -45,8 +49,8 @@ List<List<int>> calculateStagesList(List<Map?> modulesStats) {
   List<List<int>> result = List.generate(
     modulesStats.length,
     (index) {
-      List<int> modStages =
-          List.generate((modulesStats[index]?['phases'] as List?)?.length ?? 0, (n) => n);
+      List<int> modStages = List.generate(
+          (modulesStats[index]?['phases'] as List?)?.length ?? 0, (n) => n,);
       modStages.sort();
       return modStages;
     },
@@ -64,8 +68,11 @@ List<List<int>> calculatePotsList(List<Map?> modulesStats) {
       if (modulesStats[index]?['phases'] != null) {
         for (Map phases in modulesStats[index]?['phases']) {
           for (Map part in phases["parts"]) {
-            if (part["addOrOverrideTalentDataBundle"]["candidates"] == null) continue;
-            for (Map candidate in part["addOrOverrideTalentDataBundle"]["candidates"]) {
+            if (part["addOrOverrideTalentDataBundle"]["candidates"] == null) {
+              continue;
+            }
+            for (Map candidate in part["addOrOverrideTalentDataBundle"]
+                ["candidates"]) {
               int thisCandidatePot = candidate["requiredPotentialRank"];
               if (!modPots.contains(thisCandidatePot)) {
                 modPots.add(thisCandidatePot);
@@ -101,12 +108,6 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
   bool dataLoaded = false;
 
   /// because my lazy ass didnt put lowercase module names in sagapi 😭
-  static const Map<String, String> moduleNameExceptions = {
-    "trp-d": "TRP-D",
-    "rpr-y": "RPR-Y",
-    "pri-x": "PRI-X",
-  };
-
   late List<Map<String, dynamic>> modulesInfoList;
   late List<Map?> moduleStatList;
   late List<List<int>> modStagesList;
@@ -114,9 +115,7 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
 
   ImageProvider _getModIconImage(String typeIcon) {
     final isConnected = ref.read(effectiveIsConnectedProvider);
-    final url =
-        '$kModIconRepo/${moduleNameExceptions.containsKey(typeIcon.toLowerCase()) ? moduleNameExceptions[typeIcon.toLowerCase()] : typeIcon.toLowerCase()}.png'
-            .githubEncode();
+    final url = moduleIconUrl(typeIcon).githubEncode();
     return cachedImageProvider(
       url,
       filename: '$typeIcon.png',
@@ -129,8 +128,10 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
     final modulesStatTable = ref.read(cacheProvider).cachedModStatsTable!;
     final moduleInfoTable = ref.read(cacheProvider).cachedModInfoTable!;
 
-    modulesInfoList = await compute(calculateModulesInfo, [widget.operator, moduleInfoTable]);
-    moduleStatList = await compute(calculateModulesStats, [modulesInfoList, modulesStatTable]);
+    modulesInfoList =
+        await compute(calculateModulesInfo, [widget.operator, moduleInfoTable]);
+    moduleStatList = await compute(
+        calculateModulesStats, [modulesInfoList, modulesStatTable],);
     modStagesList = await compute(calculateStagesList, moduleStatList);
     modPotsList = await compute(calculatePotsList, moduleStatList);
 
@@ -163,13 +164,14 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
 
     final opInfoNotifier = ref.read(operatorContextProvider.notifier);
 
-    if (selectedModStats?["phases"][currentStage]["attributeBlackboard"] == null) {
+    if (selectedModStats?["phases"][currentStage]["attributeBlackboard"] ==
+        null) {
       opInfoNotifier.setModAttrBuffs(result);
       return;
     }
 
-    for (var attribute
-        in (selectedModStats?["phases"][currentStage]["attributeBlackboard"] as List)) {
+    for (var attribute in (selectedModStats?["phases"][currentStage]
+        ["attributeBlackboard"] as List)) {
       String name = switch (attribute['key']) {
         "respawn_time" => "respawnTime",
         "attack_speed" => "attackSpeed",
@@ -194,8 +196,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
   List<Widget> statsUpgrades() {
     var result = <Widget>[];
 
-    for (var attribute in (moduleStatList[currentModule]!["phases"][currentStage]
-        ["attributeBlackboard"] as List)) {
+    for (var attribute in (moduleStatList[currentModule]!["phases"]
+        [currentStage]["attributeBlackboard"] as List)) {
       result.add(
         StatTile(
           stat: Operator.statTranslate(attribute['key']),
@@ -215,7 +217,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
     String title = '';
     String subtitle = '';
     bool isAdding = false;
-    final Map selectedPhase = moduleStatList[currentModule]!["phases"][currentStage];
+    final Map selectedPhase =
+        moduleStatList[currentModule]!["phases"][currentStage];
 
     for (Map part in selectedPhase["parts"]) {
       if (part["isToken"] == true) continue; // should change this
@@ -227,11 +230,14 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
         case 'TRAIT_DATA_ONLY':
           if (part["overrideTraitDataBundle"]["candidates"] == null) continue;
           Map candidate =
-              (part["overrideTraitDataBundle"]["candidates"] as List).lastWhere((candidate) {
+              (part["overrideTraitDataBundle"]["candidates"] as List)
+                  .lastWhere((candidate) {
             int thisTalentCandidatePot = candidate["requiredPotentialRank"];
             return (localPotential ?? minPot) >= thisTalentCandidatePot;
           });
-          changedText = ((candidate["overrideDescripton"] ?? widget.operator.description ?? '') +
+          changedText = ((candidate["overrideDescripton"] ??
+                      widget.operator.description ??
+                      '') +
                   (candidate["additionalDescription"] != null
                       ? '\n<add-icon/><diffInsert>${candidate["additionalDescription"]}</diffInsert>'
                       : '') as String)
@@ -244,10 +250,13 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
         case 'TALENT':
         // i dont know exactly what affects ["talentIndex"] == -1
         case 'TALENT_DATA_ONLY':
-          if (part["addOrOverrideTalentDataBundle"]["candidates"] == null) continue;
+          if (part["addOrOverrideTalentDataBundle"]["candidates"] == null) {
+            continue;
+          }
 
           Map candidate =
-              (part["addOrOverrideTalentDataBundle"]["candidates"] as List).lastWhere((candidate) {
+              (part["addOrOverrideTalentDataBundle"]["candidates"] as List)
+                  .lastWhere((candidate) {
             int thisTalentCandidatePot = candidate["requiredPotentialRank"];
             return (localPotential ?? minPot) >= thisTalentCandidatePot;
           });
@@ -262,11 +271,13 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
           if (candidate["isHideTalent"]) continue;
 
           final int thisCandidateTalentIndex = candidate["talentIndex"];
-          changedText =
-              ((candidate["description"] ?? candidate["upgradeDescription"] ?? '') as String)
-                  .varParser(candidate["blackboard"]);
+          changedText = ((candidate["description"] ??
+                  candidate["upgradeDescription"] ??
+                  '') as String)
+              .varParser(candidate["blackboard"]);
           title = candidate["name"] ??
-              (widget.operator.talents[thisCandidateTalentIndex]["candidates"] as List)
+              (widget.operator.talents[thisCandidateTalentIndex]["candidates"]
+                      as List)
                   .first["name"] ??
               '';
           subtitle = 'Talent ${(thisCandidateTalentIndex + 1).toString()}';
@@ -308,7 +319,10 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                             style: TextStyle(
                               color: isAdding
                                   ? ref.read(styleProvider).colors.greenVariant
-                                  : ref.read(styleProvider).colors.yellowVariant,
+                                  : ref
+                                      .read(styleProvider)
+                                      .colors
+                                      .yellowVariant,
                             ),
                           ),
                         ],
@@ -346,24 +360,21 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
 
   void showModStory() async {
     await showModalBottomSheet<void>(
-      constraints: BoxConstraints(
-        maxWidth: context.isCompact
-            ? MediaQuery.sizeOf(context).width
-            : 720,
-        maxHeight: MediaQuery.sizeOf(context).height * 0.75,
-      ),
+      constraints: appSheetConstraints(context),
       enableDrag: true,
       showDragHandle: true,
       isScrollControlled: true,
       context: context,
       builder: (BuildContext context) {
         final isAdvanced =
-            (modulesInfoList[currentModule]["type"] as String).toLowerCase() == 'advanced';
+            (modulesInfoList[currentModule]["type"] as String).toLowerCase() ==
+                'advanced';
 
         return SafeArea(
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 24.0),
+              padding:
+                  const EdgeInsets.symmetric(vertical: 8.0, horizontal: 24.0),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
@@ -378,7 +389,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                     filename:
                         '${isAdvanced ? modulesInfoList[currentModule]["uniEquipIcon"] : 'default'}.png',
                     type: CacheType.moduleArt,
-                    placeholder: const AssetImage('assets/placeholders/module.png'),
+                    placeholder:
+                        const AssetImage('assets/placeholders/module.png'),
                     placeholderColorBlendMode: BlendMode.modulate,
                     placeholderColor: Colors.transparent,
                   ),
@@ -420,18 +432,54 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
     });
   }
 
+  /// Materiales para llevar el módulo seleccionado a la etapa marcada.
+  ///
+  /// La etapa del selector va de 0 a N-1 y los costes del gamedata van de 1 a N.
+  void _showModuleMaterials() {
+    final List<String>? modules = widget.operator.modules;
+    if (modules == null || currentModule >= modules.length) return;
+
+    final Object? equipDict =
+        ref.read(cacheProvider).cachedModInfoTable?['equipDict'];
+    if (equipDict is! Map) return;
+    final Object? equipInfo = equipDict[modules[currentModule]];
+    if (equipInfo is! Map<String, dynamic>) return;
+
+    final MaterialBag bag = moduleCost(
+      equipInfo: equipInfo,
+      fromStage: 0,
+      toStage: currentStage + 1,
+    );
+
+    showMaterialCostSheet(
+      context: context,
+      title: 'Module · Stage ${currentStage + 1}',
+      bag: bag,
+      // Todas las etapas del módulo; el resumen va hasta la seleccionada.
+      steps: moduleSteps(
+        equipInfo: equipInfo,
+        fromStage: 0,
+        toStage: 3,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final currentElite = ref.watch(operatorContextProvider.select((p) => p.elite));
-    final currentPotential = ref.watch(operatorContextProvider.select((p) => p.potential));
-    final tagsAsArknights = ref.watch(styleProvider.select((p) => p.tagsAsArknights));
+    final currentElite =
+        ref.watch(operatorContextProvider.select((p) => p.elite));
+    final currentPotential =
+        ref.watch(operatorContextProvider.select((p) => p.potential));
+    final tagsAsArknights =
+        ref.watch(styleProvider.select((p) => p.tagsAsArknights));
 
     Widget child = const SizedBox.shrink();
 
     if (currentElite < 2) {
       child = StyledText(
         key: const Key('e2modules'),
-        text: '<icon src="assets/sortIcon/lock.png"/> Module system unlocked at Elite 2',
+        text:
+            '<icon src="assets/sortIcon/lock.png"/> Module system unlocked at Elite 2',
         tags: tagsAsArknights,
       );
     } else if (!dataLoaded) {
@@ -454,7 +502,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
       );
 
       final isAdvanced =
-          (modulesInfoList[currentModule]["type"] as String).toLowerCase() == 'advanced';
+          (modulesInfoList[currentModule]["type"] as String).toLowerCase() ==
+              'advanced';
 
       child = Container(
         key: const Key('modules'),
@@ -481,7 +530,9 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
               child: Row(
                 children: List.generate(modulesInfoList.length, (index) {
                   final isThisAdvanced =
-                      (modulesInfoList[index]["type"] as String).toLowerCase() == 'advanced';
+                      (modulesInfoList[index]["type"] as String)
+                              .toLowerCase() ==
+                          'advanced';
                   final double dimension = 46;
                   final bool selected = currentModule == index;
 
@@ -509,9 +560,11 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                             child: Image(
                               image: isThisAdvanced
                                   ? _getModIconImage(
-                                      modulesInfoList[index]["typeIcon"] as String,
+                                      modulesInfoList[index]["typeIcon"]
+                                          as String,
                                     )
-                                  : const AssetImage('assets/placeholders/original.png'),
+                                  : const AssetImage(
+                                      'assets/placeholders/original.png',),
                               colorBlendMode: BlendMode.modulate,
                               color: selected
                                   ? Theme.of(context).colorScheme.surface
@@ -547,7 +600,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                   height: 56,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(6),
-                    color: HSLColor.fromColor(Theme.of(context).colorScheme.primary)
+                    color: HSLColor.fromColor(
+                            Theme.of(context).colorScheme.primary,)
                         .withLightness(0.10)
                         .toColor(),
                   ),
@@ -563,9 +617,11 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                       Image(
                         image: isAdvanced
                             ? _getModIconImage(
-                                modulesInfoList[currentModule]["typeIcon"] as String,
+                                modulesInfoList[currentModule]["typeIcon"]
+                                    as String,
                               )
-                            : const AssetImage('assets/placeholders/original.png'),
+                            : const AssetImage(
+                                'assets/placeholders/original.png',),
                         filterQuality: FilterQuality.high,
                         width: 60 / 1.4,
                         height: 56 / 1.4,
@@ -600,17 +656,23 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Row(
-                        children: List.generate(modStagesList[currentModule].length, (index) {
+                        children: List.generate(
+                            modStagesList[currentModule].length, (index) {
                           return LilButton(
-                            selected: modStagesList[currentModule][index] == currentStage,
+                            selected: modStagesList[currentModule][index] ==
+                                currentStage,
                             fun: () => setStage(index),
                             icon: Text.rich(
                               textScaler: const TextScaler.linear(0.8),
                               TextSpan(
                                 children: [
-                                  const TextSpan(text: 'Stage', style: TextStyle(fontSize: 10)),
+                                  const TextSpan(
+                                      text: 'Stage',
+                                      style: TextStyle(fontSize: 10),),
                                   TextSpan(
-                                    text: (modStagesList[currentModule][index] + 1).toString(),
+                                    text: (modStagesList[currentModule][index] +
+                                            1)
+                                        .toString(),
                                   ),
                                 ],
                               ),
@@ -619,19 +681,28 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                         }),
                       ),
                       Row(
-                        children: List.generate(modPotsList[currentModule].length, (index) {
+                        children: List.generate(
+                            modPotsList[currentModule].length, (index) {
                           return LilButton(
-                            selected:
-                                modPotsList[currentModule][index] == (localPotential ?? minPot),
-                            fun: () => setPotential(modPotsList[currentModule][index]),
+                            selected: modPotsList[currentModule][index] ==
+                                (localPotential ?? minPot),
+                            fun: () =>
+                                setPotential(modPotsList[currentModule][index]),
                             icon: Image.asset(
                               'assets/pot/potential_${modPotsList[currentModule][index]}_small.png',
-                              scale: modPotsList[currentModule].length < 4 ? 1 : 1.5,
+                              scale: modPotsList[currentModule].length < 4
+                                  ? 1
+                                  : 1.5,
                             ),
                           );
                         }),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: MaterialCostButton(onPressed: _showModuleMaterials),
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -662,7 +733,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                 ],
               ),
             Container(
-              margin: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 8.0),
+              margin:
+                  const EdgeInsets.symmetric(horizontal: 4.0, vertical: 8.0),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.secondaryContainer,
                 borderRadius: BorderRadius.circular(6),

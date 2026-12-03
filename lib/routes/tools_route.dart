@@ -27,6 +27,12 @@ class ToolsPage extends StatelessWidget {
                 icon: Icons.how_to_reg,
                 onTap: () => context.push('/tools/recruitment'),
               ),
+              ToolCard(
+                title: 'Material Calculator',
+                subtitle: 'Plan the resources for your operators',
+                icon: Icons.calculate_outlined,
+                onTap: () => context.push('/tools/materials'),
+              ),
             ],
           ),
         ),

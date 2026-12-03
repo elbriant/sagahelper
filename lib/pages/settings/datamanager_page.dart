@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:sagahelper/components/traslucent_ui.dart';
@@ -10,6 +10,8 @@ import 'package:sagahelper/models/server_state.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
+import 'package:sagahelper/providers/gamedata_recovery.dart';
+import 'package:sagahelper/providers/operator_news_provider.dart';
 import 'package:sagahelper/providers/server_provider.dart';
 import 'package:sagahelper/utils/misc.dart';
 import 'package:sagahelper/providers/style_provider.dart';
@@ -171,10 +173,21 @@ class ServerTile extends ConsumerWidget {
 
     void deleteServer() async {
       if (state == DataState.downloading) return;
-      ref.read(serverProvider(server).notifier).deleteServer();
+      try {
+        await ref.read(serverProvider(server).notifier).deleteServer();
+        forgetGamedataRecoveryRequest(server);
 
-      /// lobotomize the cacheProvider
-      ref.invalidate(cacheProvider);
+        /// lobotomize the cacheProvider
+        ref.invalidate(cacheProvider);
+
+        await ref.read(operatorNewsProvider.notifier).forget(server);
+      } catch (error) {
+        debugPrint('deleteServer failed: $error');
+        SnackBarService.showSnackBar(
+          'Could not delete server data',
+          type: SnackBarType.failure,
+        );
+      }
     }
 
     void forceFetch() async {

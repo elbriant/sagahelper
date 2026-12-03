@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:sagahelper/core/app_sheet.dart';
 
 const List<Color> kRarityPieColors = [
   Color(0xFF9c9c9c), // 0 (unused)
@@ -61,86 +62,90 @@ class RarityPieChart extends StatelessWidget {
     final sortedKeys = rarityCounts.keys.toList()..sort();
     showModalBottomSheet(
       context: context,
+      constraints: appSheetConstraints(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 32,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: cs.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Center(
-                child: Text(
-                  'Rarity Breakdown',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: SizedBox(
-                  width: 130,
-                  height: 130,
-                  child: CustomPaint(
-                    painter: _PiePainter(
-                      rarityCounts: rarityCounts,
-                      total: total,
-                      innerRingColor: cs.surfaceContainerHighest,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 32,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: cs.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              ...sortedKeys.map((rarity) {
-                final count = rarityCounts[rarity]!;
-                final pct = (count / total * 100).toStringAsFixed(0);
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: kRarityPieColors[rarity],
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text('$rarity\u2605', style: const TextStyle(fontSize: 13)),
-                      const Spacer(),
-                      Text(
-                        '$count operators  ($pct%)',
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ],
+                Center(
+                  child: Text(
+                    'Rarity Breakdown',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                );
-              }),
-              const SizedBox(height: 10),
-              Text(
-                kRarityDisclaimer,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontStyle: FontStyle.italic,
-                  color: cs.onSurfaceVariant.withValues(alpha: 0.7),
                 ),
-              ),
-              const SizedBox(height: 14),
-            ],
+                const SizedBox(height: 16),
+                Center(
+                  child: SizedBox(
+                    width: 130,
+                    height: 130,
+                    child: CustomPaint(
+                      painter: _PiePainter(
+                        rarityCounts: rarityCounts,
+                        total: total,
+                        innerRingColor: cs.surfaceContainerHighest,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...sortedKeys.map((rarity) {
+                  final count = rarityCounts[rarity]!;
+                  final pct = (count / total * 100).toStringAsFixed(0);
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: kRarityPieColors[rarity],
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text('$rarity\u2605',
+                            style: const TextStyle(fontSize: 13),),
+                        const Spacer(),
+                        Text(
+                          '$count operators  ($pct%)',
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                const SizedBox(height: 10),
+                Text(
+                  kRarityDisclaimer,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic,
+                    color: cs.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+            ),
           ),
         ),
       ),

@@ -107,6 +107,29 @@ int normalizeOperatorColumns(OperatorDisplayMode mode, int value) {
   return value;
 }
 
+/// Rango `[min, max]` de columnas del grid de entidades.
+(int, int) catalogColumnsRange(bool compact) {
+  return compact ? (2, 4) : (2, 6);
+}
+
+/// Columnas del grid de entidades: `pref <= 0` (Auto) ⇒ por ancho; si no, el
+/// valor del usuario acotado al rango vigente.
+///
+/// El ancho objetivo de tile es mayor en ventanas anchas: las cards de
+/// entidades son cuadradas y en escritorio se ven grandes (≈240 px).
+int catalogColumns({
+  required bool compact,
+  required double availableWidth,
+  required int pref,
+}) {
+  final (int min, int max) = catalogColumnsRange(compact);
+  if (pref <= 0) {
+    final double tileWidth = compact ? 140.0 : 240.0;
+    return (availableWidth / tileWidth).round().clamp(min, max);
+  }
+  return pref.clamp(min, max);
+}
+
 /// Ancho APROXIMADO del grid, sólo para la etiqueta `Auto (N)` del popup:
 /// reproduce el layout de `operators_route.dart` con la pantalla
 /// (`MediaQuery`) en lugar de los `constraints.maxWidth` reales, que sólo

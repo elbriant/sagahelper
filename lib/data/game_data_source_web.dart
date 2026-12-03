@@ -36,13 +36,17 @@ class GameDataSource {
     return Uri.parse('$serverLink/$cleanPath');
   }
 
-  Future<String> _fetchAndCache(String filepath, int generation) async {
+  Future<String> _fetchAndCache(
+    String filepath,
+    int generation, {
+    required bool download,
+  }) async {
     final uri = _uri(filepath);
     final response = await withRetry(
       () => http.get(uri),
-      timeout: kNetDataTimeout,
-      retries: kNetDataRetries,
-      backoff: kNetDataBackoff,
+      timeout: download ? kNetWebDownloadTimeout : kNetDataTimeout,
+      retries: download ? kNetWebDownloadRetries : kNetDataRetries,
+      backoff: download ? kNetWebDownloadBackoff : kNetDataBackoff,
       url: uri.toString(),
     );
     if (response.statusCode != 200) {
@@ -55,7 +59,7 @@ class GameDataSource {
     return body;
   }
 
-  Future<String> _fetch(String filepath) {
+  Future<String> _fetch(String filepath, {bool download = false}) {
     final cached = _cache[filepath];
     if (cached != null) {
       return Future<String>.value(cached);
@@ -67,7 +71,7 @@ class GameDataSource {
     }
     final generation = _generation;
     late final Future<String> chained;
-    chained = _fetchAndCache(filepath, generation).whenComplete(() {
+    chained = _fetchAndCache(filepath, generation, download: download).whenComplete(() {
       if (identical(_inFlight[key], chained)) {
         _inFlight.remove(key);
       }
@@ -116,7 +120,7 @@ class GameDataSource {
         final file = queue.removeAt(0);
         onFileStart?.call(file);
         try {
-          await _fetch(file);
+          await _fetch(file, download: true);
           onFileDone?.call(file);
         } catch (e) {
           firstError ??= e;

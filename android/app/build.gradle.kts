@@ -15,6 +15,12 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// Variante de prueba de gamedata: cambia el applicationId y el nombre desde
+// `-PappIdSuffix=...` / `-PappName=...`, sin definir un product flavor (que
+// obligaría a pasar --flavor en todos los builds de Android).
+val appIdSuffix = (project.findProperty("appIdSuffix") as String?) ?: ""
+val customAppName = (project.findProperty("appName") as String?) ?: "SagaHelper"
+
 android {
     namespace = "com.senzee.sagahelper"
     compileSdk = 36
@@ -31,14 +37,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.senzee.sagahelper"
+        applicationId = "com.senzee.sagahelper$appIdSuffix"
         minSdk = flutter.minSdkVersion
         targetSdk = 34
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
         multiDexEnabled = true
-        manifestPlaceholders["appName"] = "SagaHelper"
+        manifestPlaceholders["appName"] = customAppName
     }
 
     signingConfigs {
@@ -53,11 +59,11 @@ android {
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
-            manifestPlaceholders["appName"] = "SagaHelper"
+            manifestPlaceholders["appName"] = customAppName
         }
         getByName("debug") {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appName"] = "SagaHelper (Debug)"
+            manifestPlaceholders["appName"] = "$customAppName (Debug)"
         }
     }
 }

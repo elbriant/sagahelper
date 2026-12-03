@@ -1,21 +1,26 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sagahelper/components/image_fetch_grid.dart';
 import 'package:sagahelper/core/image_fetch_queue.dart';
 import 'package:sagahelper/core/operator_grid.dart';
 import 'package:sagahelper/core/responsive.dart';
-import 'package:sagahelper/components/saga_error.dart';
+import 'package:sagahelper/components/gamedata_status.dart';
 import 'package:sagahelper/components/operator_route/op_route_filters_popup.dart';
-import 'package:sagahelper/components/operator_route/op_route_loading.dart';
 import 'package:sagahelper/components/operator_route/op_route_search_not_found.dart';
 import 'package:sagahelper/components/operator_info_page/operator_container.dart';
+import 'package:sagahelper/components/saga_busy.dart';
+import 'package:sagahelper/core/app_sheet.dart';
 import 'package:sagahelper/models/config/types.dart';
 import 'package:sagahelper/models/operator.dart';
+import 'package:sagahelper/models/server_state.dart' show DataState;
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
+import 'package:sagahelper/providers/gamedata_recovery.dart';
 import 'package:sagahelper/providers/image_fetch_registry.dart';
 import 'package:sagahelper/providers/operator_list_provider.dart';
 import 'package:sagahelper/providers/operator_search_provider.dart';
+import 'package:sagahelper/providers/server_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:sagahelper/components/traslucent_ui.dart';
 
@@ -51,11 +56,7 @@ class _OperatorsPageState extends ConsumerState<OperatorsPage> {
 
   void showFilters() {
     showModalBottomSheet<void>(
-      // En no-compact el sheet se acota a 720 px y se centra.
-      constraints: BoxConstraints(
-        maxWidth: context.isCompact ? double.infinity : 720,
-        maxHeight: MediaQuery.sizeOf(context).height,
-      ),
+      constraints: appSheetConstraints(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -71,19 +72,40 @@ class _OperatorsPageState extends ConsumerState<OperatorsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isSearching = ref.watch(operatorSearchProvider.select((p) => p.isSearching));
-    final atLeastOneFilter =
-        ref.watch(operatorSearchProvider.select((p) => p.operatorFilters.isNotEmpty));
-    final translucent = ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final isSearching =
+        ref.watch(operatorSearchProvider.select((p) => p.isSearching));
+    final atLeastOneFilter = ref.watch(
+        operatorSearchProvider.select((p) => p.operatorFilters.isNotEmpty),);
+    final translucent =
+        ref.watch(configProvider.select((p) => p.useTranslucentUi));
     final filteredOperatorList = ref.watch(filteredOperatorListProvider);
-    final isFreshOperatorData = !filteredOperatorList.isLoading && filteredOperatorList.hasValue;
+    final isFreshOperatorData =
+        !filteredOperatorList.isLoading && filteredOperatorList.hasValue;
+    final serverState = ref.watch(currentServerStateProvider);
+
+    // Al terminar la descarga del gamedata hay que volver a pedir la lista.
+    invalidateWhenGamedataSettles(ref);
+
+    // Si la lista falla porque no hay gamedata, se pide la descarga una sola
+    // vez por servidor (el check de arranque puede haber fallado).
+    requestGamedataIfMissing(ref, filteredOperatorList.error);
+
+    final bool downloading = serverState.state == DataState.downloading;
 
     final Widget content = switch (filteredOperatorList) {
-      AsyncValue(isLoading: true) => const OpRouteLoading(),
-      AsyncValue(:final error?) => SagaError(error: error),
-      AsyncValue<List<Operator>>(:final value?) =>
-        value.isEmpty ? const OpRouteSearchNotFound() : OperatorListView(operators: value),
-      _ => const OpRouteLoading(),
+      // Cargando operadores (descarga o parseo): solo el gif de saga.
+      AsyncValue(isLoading: true) => downloading
+          ? const GamedataStatusView(isDownloading: true)
+          : const SagaBusy(),
+      AsyncValue(hasError: true) => GamedataStatusView(
+          isDownloading: downloading,
+          onRetry: () =>
+              ref.read(currentServerNotifierProvider).downloadLastest(),
+        ),
+      AsyncValue<List<Operator>>(:final value?) => value.isEmpty
+          ? const OpRouteSearchNotFound()
+          : OperatorListView(operators: value),
+      _ => const SagaBusy(),
     };
 
     return Scaffold(
@@ -108,10 +130,12 @@ class _OperatorsPageState extends ConsumerState<OperatorsPage> {
                   hintText: 'Search...',
                   border: const UnderlineInputBorder(),
                 ),
-                onChanged: (value) =>
-                    ref.read(operatorSearchProvider.notifier).searchString = value,
-                onSubmitted: (value) =>
-                    ref.read(operatorSearchProvider.notifier).searchString = value,
+                onChanged: (value) => ref
+                    .read(operatorSearchProvider.notifier)
+                    .searchString = value,
+                onSubmitted: (value) => ref
+                    .read(operatorSearchProvider.notifier)
+                    .searchString = value,
               )
             : const Text('Operators'),
         flexibleSpace: ConditionalTranslucentWidget(
@@ -120,12 +144,15 @@ class _OperatorsPageState extends ConsumerState<OperatorsPage> {
             color: translucent ? Colors.transparent : null,
           ),
         ),
-        backgroundColor:
-            Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: translucent ? 0.5 : 1),
+        backgroundColor: Theme.of(context)
+            .colorScheme
+            .surfaceContainer
+            .withValues(alpha: translucent ? 0.5 : 1),
         actions: [
           if (!isSearching)
             IconButton(
-              onPressed: () => ref.read(operatorSearchProvider.notifier).isSearching = true,
+              onPressed: () =>
+                  ref.read(operatorSearchProvider.notifier).isSearching = true,
               icon: const Icon(Icons.search),
               tooltip: 'search operator',
             ),
@@ -181,7 +208,8 @@ class _OperatorsPageState extends ConsumerState<OperatorsPage> {
               ? content
               : Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: kWideContentCap),
+                    constraints:
+                        const BoxConstraints(maxWidth: kWideContentCap),
                     child: content,
                   ),
                 ),
@@ -266,8 +294,10 @@ class _OperatorListViewState extends ConsumerState<OperatorListView> {
 
   void _applyVisiblePriorities() {
     if (!mounted) return;
+    final Object? routeScope = _routeScope;
+    if (routeScope == null) return;
     // Mientras otra ruta esté encima no se promueve nada de lo nuestro.
-    if (ImageFetchRegistry.instance.currentRoute != _routeScope) {
+    if (ImageFetchRegistry.instance.currentRoute != routeScope) {
       return;
     }
     final (int, int)? range = _visibleIndexRange();
@@ -276,6 +306,7 @@ class _OperatorListViewState extends ConsumerState<OperatorListView> {
     }
     final (int first, int last) = range;
     ImageFetchRegistry.instance.applyRange(
+      routeScope: routeScope,
       isVisible: (int index) => index >= first && index <= last,
     );
   }
@@ -290,9 +321,8 @@ class _OperatorListViewState extends ConsumerState<OperatorListView> {
         _itemCount <= 0) {
       return null;
     }
-    final double offset = _scrollController.hasClients
-        ? _scrollController.offset
-        : 0.0;
+    final double offset =
+        _scrollController.hasClients ? _scrollController.offset : 0.0;
     // Fila que contiene al borde superior del viewport…
     final int firstRow = math.max(
       0,
@@ -317,11 +347,14 @@ class _OperatorListViewState extends ConsumerState<OperatorListView> {
     _routeScope ??= ImageFetchScopeToken.of(context);
     // Sigue gobernando el badge y el cacheExtent de avatar/portrait; las
     // columnas ya no dependen de esta clave.
-    final searchDelegate = ref.watch(configProvider.select((p) => p.operatorSearchDelegate));
+    final searchDelegate =
+        ref.watch(configProvider.select((p) => p.operatorSearchDelegate));
     // Columnas por modo desde el mapa JSON (0 = Auto); rangos, fórmula y clamp
     // viven en `core/operator_grid.dart`.
-    final columnsByMode = ref.watch(configProvider.select((p) => p.operatorGridColumnsByMode));
-    final opDisplay = ref.watch(configProvider.select((p) => p.operatorDisplayMode));
+    final columnsByMode =
+        ref.watch(configProvider.select((p) => p.operatorGridColumnsByMode));
+    final opDisplay =
+        ref.watch(configProvider.select((p) => p.operatorDisplayMode));
 
     // El ancho se mide con LayoutBuilder DENTRO del padding (maxWidth ya
     // descuenta el gutter). La columna efectiva sale del helper único
@@ -361,7 +394,8 @@ class _OperatorListViewState extends ConsumerState<OperatorListView> {
           radius: const Radius.circular(12),
           minThumbLength: 48,
           mainAxisMargin: 4,
-          thumbColor: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.8),
+          thumbColor:
+              Theme.of(context).colorScheme.secondary.withValues(alpha: 0.8),
           child: GridView.builder(
             itemCount: widget.operators.length,
             addAutomaticKeepAlives: true,
@@ -371,7 +405,7 @@ class _OperatorListViewState extends ConsumerState<OperatorListView> {
             // scroll rápido, y el release del dispatch ocurre antes ⇒ el
             // primer pump gastaría slots en cacheExtent. Con resolución
             // síncrona las entradas visibles existen antes del release.
-            physics: const _EagerImageLoadPhysics(),
+            physics: const EagerImageLoadPhysics(),
             // En splash el arte E2 pesa 5-8 MB: prebufferizar ~3 filas; el
             // resto carga al hacer scroll. avatar/portrait conservan su fórmula.
             cacheExtent: switch (opDisplay) {
@@ -384,7 +418,8 @@ class _OperatorListViewState extends ConsumerState<OperatorListView> {
               MediaQuery.paddingOf(context).top + 4.0,
               4.0,
               // En ventanas anchas se deja hueco para la pill flotante.
-              MediaQuery.paddingOf(context).bottom + (context.isCompact ? 4.0 : 96.0),
+              MediaQuery.paddingOf(context).bottom +
+                  (context.isCompact ? 4.0 : 96.0),
             ),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: crossAxisCount,
@@ -419,25 +454,4 @@ class _OperatorListViewState extends ConsumerState<OperatorListView> {
       },
     );
   }
-}
-
-/// Physics del grid que desactiva la carga diferida de imágenes.
-///
-/// `recommendDeferredLoading => false` hace síncrono el `resolve()` dentro del
-/// build, de modo que `ImageFetchQueue` recibe las entradas visibles antes del
-/// release del dispatch. El resto de la física se delega al padre, así que
-/// límites, fling y overscroll no cambian.
-class _EagerImageLoadPhysics extends ScrollPhysics {
-  const _EagerImageLoadPhysics({super.parent});
-
-  @override
-  _EagerImageLoadPhysics applyTo(ScrollPhysics? ancestor) =>
-      _EagerImageLoadPhysics(parent: buildParent(ancestor));
-
-  @override
-  bool recommendDeferredLoading(
-    double velocity,
-    ScrollMetrics metrics,
-    BuildContext context,
-  ) => false;
 }
