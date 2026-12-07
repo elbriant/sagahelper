@@ -23,7 +23,8 @@ class GameDataSource {
   final Set<Completer<void>> _pendingDownloads = <Completer<void>>{};
 
   String _getSafePath(String relativePath) {
-    final cleanPath = relativePath.startsWith('/') ? relativePath.substring(1) : relativePath;
+    final cleanPath =
+        relativePath.startsWith('/') ? relativePath.substring(1) : relativePath;
     return p.join(serverLocalPath, cleanPath);
   }
 
@@ -40,14 +41,28 @@ class GameDataSource {
   }
 
   Future<bool> existFiles(List<String> relativePaths) async {
-    for (var file in relativePaths) {
-      bool fileExist = await File(_getSafePath(file)).exists();
-      if (!fileExist) {
+    for (final String path in relativePaths) {
+      final File file = File(_getSafePath(path));
+      // Un archivo de 0 bytes es un resto de descarga fallida; tratarlo como
+      // ausente evita que `ensureExtraFiles` lo dé por bueno para siempre.
+      try {
+        if (!await file.exists() || await file.length() == 0) return false;
+      } catch (_) {
         return false;
       }
     }
 
     return true;
+  }
+
+  Future<void> deleteFiles(List<String> relativePaths) async {
+    for (final String file in relativePaths) {
+      try {
+        await File(_getSafePath(file)).delete();
+      } catch (_) {
+        // Best-effort: el archivo puede no existir.
+      }
+    }
   }
 
   /// Descarga [relativePaths] con flowder. [onFileError] cubre fallos al
@@ -70,8 +85,23 @@ class GameDataSource {
       // Evita un error no controlado si el timer vence sin `Future.wait` suscrito.
       unawaited(completer.future.catchError((Object _) {}));
       final url = '$serverLink$file';
+      final File target = File(_getSafePath(file));
+      final ProgressImplementation progress = ProgressImplementation();
       DownloaderCore? activeCore;
       Timer? idleTimer;
+
+      Future<void> discardPartial() async {
+        try {
+          await progress.resetProgress(url);
+        } catch (_) {
+          // La caché de progreso es best-effort.
+        }
+        try {
+          if (await target.exists()) await target.delete();
+        } catch (_) {
+          // El archivo puede estar bloqueado; un 0-byte se ignora igualmente.
+        }
+      }
 
       void stopIdleTimer() {
         idleTimer?.cancel();
@@ -102,43 +132,62 @@ class GameDataSource {
           if (core != null && !core.isCancelled) {
             unawaited(core.cancel().catchError((Object _) {}));
           }
+          unawaited(discardPartial());
           if (completer.isCompleted) {
             return;
           }
-          completer.completeError(
-            NetException(
-              kind: NetErrorKind.timeout,
-              message:
-                  'Download stalled for ${kNetDownloadIdleTimeout.inSeconds} s',
-              url: url,
-            ),
+          final NetException timeout = NetException(
+            kind: NetErrorKind.timeout,
+            message:
+                'Download stalled for ${kNetDownloadIdleTimeout.inSeconds} s',
+            url: url,
           );
+          firstError ??= timeout;
+          completer.completeError(timeout);
         });
       }
 
       final downloaderUtils = DownloaderUtils(
-        file: File(_getSafePath(file)),
-        onDone: () {
+        file: target,
+        onDone: () async {
           stopIdleTimer();
           settleCompleter();
-          if (completer.isCompleted) {
+          if (completer.isCompleted) return;
+          bool written = false;
+          try {
+            written = await target.exists() && await target.length() > 0;
+          } catch (_) {
+            // Un archivo borrado por una cancelación simultánea no es válido.
+          }
+          if (!written) {
+            await discardPartial();
+            if (!completer.isCompleted) {
+              completer.completeError(
+                NetException(
+                  kind: NetErrorKind.network,
+                  message: 'Empty download',
+                  url: url,
+                ),
+              );
+            }
             return;
           }
           onFileDone?.call(file);
           completer.complete();
         },
-        onError: (e) {
+        onError: (e) async {
           stopIdleTimer();
           settleCompleter();
-          if (completer.isCompleted) {
-            return;
+          if (completer.isCompleted) return;
+          await discardPartial();
+          if (!completer.isCompleted) {
+            completer.completeError(e);
           }
-          completer.completeError(e);
         },
         progressCallback: (current, total) {
           startIdleTimer();
         },
-        progress: ProgressImplementation(),
+        progress: progress,
         deleteOnCancel: true,
       );
 
@@ -151,22 +200,36 @@ class GameDataSource {
           retries: 0,
           url: url,
         );
-        if (generation != _downloadGeneration) {
+        if (generation != _downloadGeneration || completer.isCompleted) {
           stopIdleTimer();
           _pendingDownloads.remove(completer);
-          unawaited(core.cancel().catchError((Object _) {}));
-          if (!completer.isCompleted) {
-            completer.completeError(
-              NetException(
-                kind: NetErrorKind.network,
-                message: 'Download cancelled',
-                url: url,
-              ),
-            );
+          // El timer pudo vencer mientras Flowder resolvía la cabecera: el core
+          // recién devuelto no estaba en `activeCore`, así que hay que
+          // cancelarlo aquí o seguiría escribiendo el target.
+          if (!core.isCancelled) {
+            try {
+              await core.cancel();
+            } catch (_) {
+              // La cancelación es best-effort; el archivo se descarta igual.
+            }
           }
-          break;
+          await discardPartial();
+          final NetException error = NetException(
+            kind: generation != _downloadGeneration
+                ? NetErrorKind.network
+                : NetErrorKind.timeout,
+            message: generation != _downloadGeneration
+                ? 'Download cancelled'
+                : 'Download stalled for ${kNetDownloadIdleTimeout.inSeconds} s',
+            url: url,
+          );
+          firstError ??= error;
+          if (!completer.isCompleted) {
+            completer.completeError(error);
+          }
+          if (generation != _downloadGeneration) break;
+          continue;
         }
-        if (completer.isCompleted) continue;
         activeCore = core;
         _activeCores.add(core);
         downloadTasks.add(completer.future);
@@ -174,6 +237,7 @@ class GameDataSource {
         stopIdleTimer();
         _pendingDownloads.remove(completer);
         completer.future.ignore();
+        await discardPartial();
         if (!completer.isCompleted) {
           completer.completeError(e);
         }
@@ -188,8 +252,9 @@ class GameDataSource {
       firstError ??= e;
     }
 
-    if (firstError != null) {
-      throw firstError;
+    final Object? error = firstError;
+    if (error != null) {
+      throw error;
     }
   }
 
@@ -230,7 +295,8 @@ class GameDataSource {
   }
 
   Future<String?> getFolderSize() async {
-    String serverSize = await DirStat.getDirStat(serverLocalPath).then((dirStat) {
+    String serverSize =
+        await DirStat.getDirStat(serverLocalPath).then((dirStat) {
       return dirStat.totalSizeString;
     });
 

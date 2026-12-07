@@ -12,17 +12,22 @@ import 'package:sagahelper/app.dart';
 import 'package:sagahelper/core/asset_service.dart';
 import 'package:sagahelper/core/freeze_probe.dart';
 import 'package:sagahelper/core/notification_service.dart';
+import 'package:sagahelper/models/account/account_store.dart';
 import 'package:sagahelper/models/config/config_manager.dart';
-import 'package:sagahelper/models/config/local_data_manager.dart' show LocalDataManager;
+import 'package:sagahelper/models/config/local_data_manager.dart'
+    show LocalDataManager;
 import 'package:sagahelper/models/context_data.dart';
 import 'package:sagahelper/models/favorites/favorites_manager.dart';
 import 'package:sagahelper/models/materials/material_plan_store.dart';
 import 'package:sagahelper/models/news/operator_news_store.dart';
+import 'package:sagahelper/models/stories/story_progress_store.dart';
+import 'package:sagahelper/providers/account/account_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/context_provider.dart';
 import 'package:sagahelper/providers/favorites_provider.dart';
 import 'package:sagahelper/providers/material_plan_provider.dart';
 import 'package:sagahelper/providers/operator_news_provider.dart';
+import 'package:sagahelper/providers/stories/story_progress_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:system_theme/system_theme.dart';
 import 'package:flutter_logs/flutter_logs.dart';
@@ -61,7 +66,9 @@ void main() async {
     // esperado en vez de dejarlo como error async no capturado.
     runZonedGuarded(
       () => SystemTheme.accentColor,
-      (error, stack) => debugPrint('system_theme accent load failed (expected on web): $error'),
+      (error, stack) => debugPrint(
+        'system_theme accent load failed (expected on web): $error',
+      ),
     );
   } else {
     try {
@@ -69,7 +76,9 @@ void main() async {
       systemAccentAvailable = true;
     } catch (e) {
       // Si falla, se conserva SystemTheme.fallbackColor.
-      debugPrint('SystemTheme.accentColor.load() failed, using fallback color: $e');
+      debugPrint(
+        'SystemTheme.accentColor.load() failed, using fallback color: $e',
+      );
     }
   }
 
@@ -80,14 +89,21 @@ void main() async {
     final view = WidgetsBinding.instance.platformDispatcher.views.first;
     final shortestSide = view.physicalSize.shortestSide / view.devicePixelRatio;
     if (shortestSide < 600) {
-      await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+      await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
+        DeviceOrientation.portraitUp,
+      ]);
     }
   }
 
   FreezeProbe.phase('main:logs');
   if (!kIsWeb && Platform.isAndroid) {
     await FlutterLogs.initLogs(
-      logLevelsEnabled: [LogLevel.INFO, LogLevel.WARNING, LogLevel.ERROR, LogLevel.SEVERE],
+      logLevelsEnabled: [
+        LogLevel.INFO,
+        LogLevel.WARNING,
+        LogLevel.ERROR,
+        LogLevel.SEVERE,
+      ],
       timeStampFormat: TimeStampFormat.TIME_FORMAT_READABLE,
       directoryStructure: DirectoryStructure.FOR_DATE,
       logTypesEnabled: ["device", "network", "errors"],
@@ -167,6 +183,14 @@ void main() async {
   final materialPlanStore = MaterialPlanStore();
   await materialPlanStore.init();
 
+  FreezeProbe.phase('main:storyProgress');
+  final storyProgressStore = StoryProgressStore();
+  await storyProgressStore.init();
+
+  FreezeProbe.phase('main:account');
+  final accountStore = AccountStore();
+  await accountStore.init();
+
   FreezeProbe.phase('main:container');
   final providerContainer = ProviderContainer(
     overrides: [
@@ -175,6 +199,8 @@ void main() async {
       configBoxProvider.overrideWithValue(configBox),
       operatorNewsStoreProvider.overrideWithValue(operatorNewsStore),
       materialPlanStoreProvider.overrideWithValue(materialPlanStore),
+      storyProgressStoreProvider.overrideWithValue(storyProgressStore),
+      accountStoreProvider.overrideWithValue(accountStore),
     ],
   );
 
@@ -185,7 +211,10 @@ void main() async {
   WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged = () {
     WidgetsBinding.instance.handlePlatformBrightnessChanged();
     providerContainer.read(contextProvider.notifier).update(
-          ContextData(brightness: WidgetsBinding.instance.platformDispatcher.platformBrightness),
+          ContextData(
+            brightness:
+                WidgetsBinding.instance.platformDispatcher.platformBrightness,
+          ),
         );
   };
 

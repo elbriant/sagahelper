@@ -11,6 +11,7 @@ import 'package:sagahelper/core/app_sheet.dart';
 import 'package:sagahelper/components/image_fetch_grid.dart';
 import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/models/items/game_item.dart';
+import 'package:sagahelper/models/items/item_sort.dart';
 import 'package:sagahelper/models/server_state.dart' show DataState;
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/gamedata_recovery.dart';
@@ -18,17 +19,6 @@ import 'package:sagahelper/providers/image_fetch_registry.dart';
 import 'package:sagahelper/providers/item_table_provider.dart';
 import 'package:sagahelper/providers/server_provider.dart';
 import 'package:sagahelper/utils/misc.dart';
-
-/// Orden de la lista de items.
-enum ItemSort {
-  sortId('In game order'),
-  name('Name'),
-  rarity('Rarity');
-
-  const ItemSort(this.label);
-
-  final String label;
-}
 
 class ItemsPage extends ConsumerStatefulWidget {
   const ItemsPage({super.key});

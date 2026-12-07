@@ -10,6 +10,8 @@ Future<void> showMaterialCostSheet({
   required String title,
   required MaterialBag bag,
   List<MaterialStep>? steps,
+  bool defaultByStep = true,
+  bool accountMode = false,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -20,8 +22,13 @@ Future<void> showMaterialCostSheet({
     enableDrag: true,
     clipBehavior: Clip.hardEdge,
     isScrollControlled: true,
-    builder: (BuildContext context) =>
-        MaterialCostSheet(title: title, bag: bag, steps: steps),
+    builder: (BuildContext context) => MaterialCostSheet(
+      title: title,
+      bag: bag,
+      steps: steps,
+      defaultByStep: defaultByStep,
+      accountMode: accountMode,
+    ),
   );
 }
 
@@ -31,18 +38,28 @@ class MaterialCostSheet extends StatelessWidget {
     required this.title,
     required this.bag,
     this.steps,
+    this.defaultByStep = true,
+    this.accountMode = false,
   });
 
   final String title;
   final MaterialBag bag;
   final List<MaterialStep>? steps;
+  final bool defaultByStep;
+  final bool accountMode;
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 24.0),
-        child: MaterialCostList(title: title, bag: bag, steps: steps),
+        child: MaterialCostList(
+          title: title,
+          bag: bag,
+          steps: steps,
+          defaultByStep: defaultByStep,
+          accountMode: accountMode,
+        ),
       ),
     );
   }

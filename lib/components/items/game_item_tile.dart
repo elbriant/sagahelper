@@ -7,6 +7,7 @@ import 'package:sagahelper/core/image_fetch_queue.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/models/items/game_item.dart';
 import 'package:sagahelper/providers/image_fetch_registry.dart';
+import 'package:transparent_image/transparent_image.dart';
 
 /// Icono de reserva por categoría: no todos los items tienen imagen.
 IconData itemFallbackIcon(ItemCategory? category) => switch (category) {
@@ -26,6 +27,7 @@ class GameItemTile extends StatefulWidget {
     this.scope,
     this.priority = ImageFetchPriority.visible,
     this.onTap,
+    this.count,
   });
 
   final int index;
@@ -33,6 +35,7 @@ class GameItemTile extends StatefulWidget {
   final Object? scope;
   final ImageFetchPriority priority;
   final VoidCallback? onTap;
+  final int? count;
 
   @override
   State<GameItemTile> createState() => _GameItemTileState();
@@ -71,6 +74,75 @@ class _GameItemTileState extends State<GameItemTile> {
       scope: widget.scope,
       priority: widget.priority,
       onTap: widget.onTap,
+      count: widget.count,
+    );
+  }
+}
+
+class _ItemIcon extends StatefulWidget {
+  const _ItemIcon({
+    required this.iconId,
+    required this.color,
+    required this.category,
+    required this.scope,
+    required this.priority,
+  });
+
+  final String? iconId;
+  final Color color;
+  final ItemCategory? category;
+  final Object? scope;
+  final ImageFetchPriority priority;
+
+  @override
+  State<_ItemIcon> createState() => _ItemIconState();
+}
+
+class _ItemIconState extends State<_ItemIcon> {
+  bool _loaded = false;
+
+  @override
+  void didUpdateWidget(covariant _ItemIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.iconId != widget.iconId) _loaded = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String? iconId = widget.iconId;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (iconId == null || !_loaded)
+          Center(
+            child: Icon(
+              itemFallbackIcon(widget.category),
+              size: 36.0,
+              color: widget.color.withValues(alpha: 0.55),
+            ),
+          ),
+        if (iconId != null)
+          Padding(
+            padding: const EdgeInsets.all(6.0),
+            child: StoredCustomImage(
+              key: ValueKey<String>(iconId),
+              filename: '$iconId.png',
+              type: CacheType.itemIcon,
+              imageUrl: itemIconUrl(iconId),
+              fit: BoxFit.contain,
+              quality: FilterQuality.low,
+              fadeInDuration: const Duration(milliseconds: 150),
+              fadeOutDuration: const Duration(milliseconds: 150),
+              scope: widget.scope,
+              priority: widget.priority,
+              placeholder: MemoryImage(kTransparentImage),
+              placeholderOnError: false,
+              onImageLoaded: () {
+                if (mounted && !_loaded) setState(() => _loaded = true);
+              },
+            ),
+          ),
+      ],
     );
   }
 }
@@ -81,12 +153,14 @@ class _GameItemTileBody extends StatelessWidget {
     required this.scope,
     required this.priority,
     this.onTap,
+    this.count,
   });
 
   final GameItem item;
   final Object? scope;
   final ImageFetchPriority priority;
   final VoidCallback? onTap;
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
@@ -123,27 +197,13 @@ class _GameItemTileBody extends StatelessWidget {
                 ),
               ),
             ),
-            if (iconId != null)
-              Padding(
-                padding: const EdgeInsets.all(6.0),
-                child: StoredCustomImage(
-                  key: ValueKey(iconId),
-                  filename: '$iconId.png',
-                  type: CacheType.itemIcon,
-                  imageUrl: itemIconUrl(iconId),
-                  fit: BoxFit.contain,
-                  quality: FilterQuality.low,
-                  fadeInDuration: const Duration(milliseconds: 150),
-                  fadeOutDuration: const Duration(milliseconds: 150),
-                  scope: scope,
-                  priority: priority,
-                  placeholder:
-                      const AssetImage('assets/placeholders/avatar.png'),
-                  placeholderColor: Colors.transparent,
-                  placeholderColorBlendMode: BlendMode.modulate,
-                  placeholderOnError: false,
-                ),
-              ),
+            _ItemIcon(
+              iconId: iconId,
+              color: color,
+              category: item.category,
+              scope: scope,
+              priority: priority,
+            ),
             const Positioned(
               left: 0,
               right: 0,
@@ -159,6 +219,31 @@ class _GameItemTileBody extends StatelessWidget {
                 ),
               ),
             ),
+            if (count != null)
+              Positioned(
+                top: 5.0,
+                right: 5.0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(6.0),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5.0,
+                      vertical: 2.0,
+                    ),
+                    child: Text(
+                      '$count',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.0,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Positioned(
               left: 6.0,
               right: 6.0,

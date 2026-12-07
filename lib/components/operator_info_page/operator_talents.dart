@@ -12,6 +12,41 @@ import 'package:sagahelper/models/operator.dart';
 import 'package:sagahelper/providers/style_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
 
+List<Map> talentCandidates(Object? talent) {
+  if (talent is! Map) return const <Map>[];
+  final Object? candidates = talent["candidates"];
+  if (candidates is! List) return const <Map>[];
+  return candidates.whereType<Map>().toList(growable: false);
+}
+
+int talentCandidateElite(Map candidate) {
+  final Object? condition = candidate["unlockCondition"];
+  final Object? rawPhase = condition is Map ? condition["phase"] : null;
+  return int.tryParse('${rawPhase ?? ''}'.replaceFirst('PHASE_', '')) ?? 0;
+}
+
+int talentCandidatePotential(Map candidate) {
+  final Object? raw = candidate["requiredPotentialRank"];
+  if (raw is num) return raw.toInt();
+  if (raw is String) return int.tryParse(raw.trim()) ?? 0;
+  return 0;
+}
+
+/// Descarta talentos placeholder (sin nombre ni descripción) y variantes de
+/// datos futuros (fase > E2), que no son talentos jugables.
+bool isOperatorTalentVisible(Object? value) {
+  if (value is! Map || value["isHideTalent"] == true) return false;
+  final List<Map> candidates = talentCandidates(value);
+  if (candidates.isEmpty) return false;
+  return candidates.any((Map candidate) {
+    if (candidate["isHideTalent"] == true) return false;
+    if (talentCandidateElite(candidate) > 2) return false;
+    final String name = '${candidate["name"] ?? ''}'.trim();
+    final String description = '${candidate["description"] ?? ''}'.trim();
+    return name.isNotEmpty || description.isNotEmpty;
+  });
+}
+
 class OperatorTalents extends ConsumerStatefulWidget {
   const OperatorTalents({
     super.key,
@@ -29,6 +64,7 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
   List<int> talentElites = [];
   List<int> talentPots = [];
 
+  late final List<Map> _talents;
   late int currentElite;
   late int currentPotential;
 
@@ -38,18 +74,21 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
     currentElite = ref.read(operatorContextProvider).elite;
     currentPotential = ref.read(operatorContextProvider).potential;
 
-    for (Map talent in widget.operator.talents) {
-      for (Map candidate in talent["candidates"]) {
-        int thisTalentCandidateElite = int.parse(
-          (candidate["unlockCondition"]["phase"] as String).replaceFirst('PHASE_', ''),
-        );
-        if (!talentElites.contains(thisTalentCandidateElite)) {
-          talentElites.add(thisTalentCandidateElite);
+    _talents = widget.operator.talents
+        .where(isOperatorTalentVisible)
+        .cast<Map>()
+        .toList(growable: false);
+
+    for (final Map talent in _talents) {
+      for (final Map candidate in talentCandidates(talent)) {
+        final int elite = talentCandidateElite(candidate);
+        if (!talentElites.contains(elite)) {
+          talentElites.add(elite);
         }
 
-        int thisTalentCandidatePot = candidate["requiredPotentialRank"];
-        if (!talentPots.contains(thisTalentCandidatePot)) {
-          talentPots.add(thisTalentCandidatePot);
+        final int potential = talentCandidatePotential(candidate);
+        if (!talentPots.contains(potential)) {
+          talentPots.add(potential);
         }
       }
     }
@@ -61,10 +100,12 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    if (currentElite != ref.read(operatorContextProvider).elite && localElite != null) {
+    if (currentElite != ref.read(operatorContextProvider).elite &&
+        localElite != null) {
       localElite = null;
     }
-    if (currentPotential != ref.read(operatorContextProvider).potential && localPotential != null) {
+    if (currentPotential != ref.read(operatorContextProvider).potential &&
+        localPotential != null) {
       localPotential = null;
     }
   }
@@ -84,15 +125,23 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
   @override
   Widget build(BuildContext context) {
     currentElite = ref.watch(operatorContextProvider.select((p) => p.elite));
-    currentPotential = ref.watch(operatorContextProvider.select((p) => p.potential));
+    currentPotential =
+        ref.watch(operatorContextProvider.select((p) => p.potential));
     final tagsAsArknights = ref.watch(styleProvider).tagsAsArknights;
+
+    if (talentElites.isEmpty || talentPots.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     int minElite = talentElites.lastWhere(
       (e) => e <= currentElite,
       orElse: () => talentElites.first,
     );
 
-    int minPot = talentPots.lastWhere((e) => e <= currentPotential, orElse: () => talentPots.first);
+    int minPot = talentPots.lastWhere(
+      (e) => e <= currentPotential,
+      orElse: () => talentPots.first,
+    );
 
     return Container(
       width: double.maxFinite,
@@ -103,7 +152,7 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
         borderRadius: BorderRadius.circular(12.0),
       ),
       child: Column(
-        children: List.generate(1 + widget.operator.talents.length, (index) {
+        children: List.generate(1 + _talents.length, (index) {
           if (index == 0) {
             return Row(
               mainAxisSize: MainAxisSize.max,
@@ -138,23 +187,23 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
               ],
             );
           } else {
-            Map? candidate = (widget.operator.talents[index - 1]["candidates"] as List).lastWhere(
-              (candidate) {
-                int thisTalentCandidateElite = int.parse(
-                  (candidate["unlockCondition"]["phase"] as String).replaceFirst('PHASE_', ''),
-                );
-                int thisTalentCandidatePot = candidate["requiredPotentialRank"];
-                return (localElite ?? minElite) >= thisTalentCandidateElite &&
-                    (localPotential ?? minPot) >= thisTalentCandidatePot;
-              },
-              orElse: () => null,
-            );
+            Map? candidate;
+            for (final Map value in talentCandidates(_talents[index - 1])) {
+              if ((localElite ?? minElite) >= talentCandidateElite(value) &&
+                  (localPotential ?? minPot) >=
+                      talentCandidatePotential(value)) {
+                candidate = value;
+              }
+            }
 
-            if (candidate != null && candidate["isHideTalent"] == true) return null;
+            if (candidate != null && candidate["isHideTalent"] == true) {
+              return null;
+            }
 
             bool unlocked = (candidate != null);
 
-            final String? talentText = (candidate?["description"] as String?)?.akRichTextParser();
+            final String? talentText =
+                (candidate?["description"] as String?)?.akRichTextParser();
 
             return Card.filled(
               margin: const EdgeInsets.only(top: 12.0),
@@ -168,7 +217,9 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
                       duration: const Duration(milliseconds: 150),
                       margin: const EdgeInsets.only(bottom: 8.0),
                       decoration: BoxDecoration(
-                        color: unlocked ? Theme.of(context).colorScheme.primary : null,
+                        color: unlocked
+                            ? Theme.of(context).colorScheme.primary
+                            : null,
                         borderRadius: BorderRadius.circular(12),
                         border: unlocked
                             ? Border.all(
@@ -183,7 +234,7 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
                         vertical: 2.0,
                       ),
                       child: Text(
-                        (widget.operator.talents[index - 1]["candidates"] as List).first["name"] ??
+                        talentCandidates(_talents[index - 1]).first["name"] ??
                             '',
                         style: TextStyle(
                           color: unlocked
@@ -218,12 +269,10 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
                         children: [
                           // fck tomimi
                           if (candidate?["rangeId"] != null &&
-                              (candidate?["blackboard"] as List).singleWhere(
-                                    (e) => e?["key"] == "talent_override_rangeid_flag",
-                                    orElse: () => null,
-                                  )?["value"] ==
-                                  1.0)
-                            Expanded(child: RangeTile.smol(candidate?["rangeId"])),
+                              _hasRangeOverride(candidate))
+                            Expanded(
+                              child: RangeTile.smol(candidate?["rangeId"]),
+                            ),
 
                           //fck summoners
                           if (candidate?["tokenKey"] != null)
@@ -249,4 +298,17 @@ class _OperatorTalentsState extends ConsumerState<OperatorTalents> {
       ),
     );
   }
+}
+
+bool _hasRangeOverride(Map? candidate) {
+  final Object? blackboard = candidate?["blackboard"];
+  if (blackboard is! List) return false;
+  for (final Object? entry in blackboard) {
+    if (entry is Map &&
+        entry["key"] == "talent_override_rangeid_flag" &&
+        entry["value"] == 1.0) {
+      return true;
+    }
+  }
+  return false;
 }

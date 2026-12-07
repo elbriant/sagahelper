@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sagahelper/components/traslucent_ui.dart';
+import 'package:sagahelper/core/account/account_url.dart';
 import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/models/config/config_manager.dart';
+import 'package:sagahelper/providers/account/account_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/utils/misc.dart';
 
@@ -16,7 +18,6 @@ class SettingsSettings extends ConsumerStatefulWidget {
 
 class _SettingsSettingsState extends ConsumerState<SettingsSettings> {
   late final TextEditingController nicknameTextController;
-  String editedNickname = '';
 
   @override
   void initState() {
@@ -25,25 +26,53 @@ class _SettingsSettingsState extends ConsumerState<SettingsSettings> {
     nicknameTextController = TextEditingController(
       text: nickname,
     );
-    editedNickname = nickname ?? '';
-    nicknameTextController.addListener(() {
-      setState(() {
-        editedNickname = nicknameTextController.text;
-      });
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final String nickname = ref.watch(configProvider.select((p) => p.nickname)) ?? '';
-    final translucent = ref.watch(configProvider.select((p) => p.useTranslucentUi));
-    final gamedataUpdates = ref.watch(configProvider.select((p) => p.checkGamedataUpdatesOnStart));
-    final appUpdates = ref.watch(configProvider.select((p) => p.checkAppUpdatesOnStart));
+    final translucent =
+        ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final gamedataUpdates =
+        ref.watch(configProvider.select((p) => p.checkGamedataUpdatesOnStart));
+    final appUpdates =
+        ref.watch(configProvider.select((p) => p.checkAppUpdatesOnStart));
     final audioDownloadConfirm =
         ref.watch(configProvider.select((p) => p.audioDownloadConfirmation));
+    final accountBaseUrl =
+        ref.watch(configProvider.select((p) => p.accountBaseUrl));
 
-    void changeNickname() {
-      ref.read(configProvider.notifier).updateSettings(ConfigKeys.nickname, editedNickname);
+    Future<void> changeNickname() async {
+      final String value = nicknameTextController.text.trim();
+      FocusScope.of(context).unfocus();
+      await ref
+          .read(configProvider.notifier)
+          .updateSettings(ConfigKeys.nickname, value);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nickname saved')),
+      );
+    }
+
+    Future<void> editAccountServer() async {
+      final String? value = await showDialog<String>(
+        context: context,
+        builder: (BuildContext context) =>
+            _AccountServerDialog(initialValue: accountBaseUrl),
+      );
+      if (value == null) return;
+      final String normalized = normalizeAccountBaseUrl(value);
+      if (normalized == accountBaseUrl) return;
+      await ref.read(configProvider.notifier).updateSettings(
+            ConfigKeys.accountBaseUrl,
+            normalized,
+          );
+      await ref.read(accountProvider.notifier).logout();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Account signed out because the server changed'),
+        ),
+      );
     }
 
     return Scaffold(
@@ -57,8 +86,10 @@ class _SettingsSettingsState extends ConsumerState<SettingsSettings> {
             color: translucent ? Colors.transparent : null,
           ),
         ),
-        backgroundColor:
-            Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: translucent ? 0.5 : 1),
+        backgroundColor: Theme.of(context)
+            .colorScheme
+            .surfaceContainer
+            .withValues(alpha: translucent ? 0.5 : 1),
         title: const Text('Settings'),
         leading: IconButton(
           onPressed: () => goBackOr(context, '/more'),
@@ -83,7 +114,9 @@ class _SettingsSettingsState extends ConsumerState<SettingsSettings> {
             ),
             const ListTile(
               title: Text('Nickname'),
-              subtitle: Text('Is used to replace "Doctor" on operator\u2019s dialogs'),
+              subtitle: Text(
+                'Is used to replace "Doctor" on operator\u2019s dialogs',
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18.0),
@@ -111,13 +144,15 @@ class _SettingsSettingsState extends ConsumerState<SettingsSettings> {
                         border: const OutlineInputBorder(),
                       ),
                       maxLength: 12,
-                      onSubmitted: nickname != editedNickname ? (_) => changeNickname() : null,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => changeNickname(),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16.0),
                     child: IconButton(
-                      onPressed: nickname != editedNickname ? changeNickname : null,
+                      tooltip: 'Save nickname',
+                      onPressed: changeNickname,
                       icon: const Icon(Icons.save),
                     ),
                   ),
@@ -134,9 +169,11 @@ class _SettingsSettingsState extends ConsumerState<SettingsSettings> {
               ),
               title: const Text('Check Gamedata Updates'),
               value: gamedataUpdates,
-              onChanged: (state) => ref
-                  .read(configProvider.notifier)
-                  .updateSettings(ConfigKeys.checkGamedataUpdatesOnStart, state),
+              onChanged: (state) =>
+                  ref.read(configProvider.notifier).updateSettings(
+                        ConfigKeys.checkGamedataUpdatesOnStart,
+                        state,
+                      ),
             ),
             SwitchListTile(
               subtitle: const Text(
@@ -147,6 +184,16 @@ class _SettingsSettingsState extends ConsumerState<SettingsSettings> {
               onChanged: (state) => ref
                   .read(configProvider.notifier)
                   .updateSettings(ConfigKeys.checkAppUpdatesOnStart, state),
+            ),
+            ListTile(
+              title: const Text('Account'),
+              textColor: Theme.of(context).colorScheme.primary,
+            ),
+            ListTile(
+              title: const Text('ArkPRTS server'),
+              subtitle: Text(accountBaseUrl),
+              trailing: const Icon(Icons.edit_outlined),
+              onTap: editAccountServer,
             ),
             ListTile(
               title: const Text('Downloads'),
@@ -165,6 +212,56 @@ class _SettingsSettingsState extends ConsumerState<SettingsSettings> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AccountServerDialog extends StatefulWidget {
+  const _AccountServerDialog({required this.initialValue});
+
+  final String initialValue;
+
+  @override
+  State<_AccountServerDialog> createState() => _AccountServerDialogState();
+}
+
+class _AccountServerDialogState extends State<_AccountServerDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('ArkPRTS server'),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.url,
+        decoration: const InputDecoration(
+          hintText: kArkprtsDefaultBaseUrl,
+          helperText: 'Self-hosted servers must allow CORS.',
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

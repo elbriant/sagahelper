@@ -14,12 +14,17 @@ import 'package:sagahelper/pages/operator/art_page.dart';
 import 'package:sagahelper/pages/operator/voice_page.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/operator_color_provider.dart';
+import 'package:sagahelper/providers/operator_info_route_provider.dart';
 import 'package:sagahelper/utils/misc.dart' show goBackOr;
 
 /// Back de la ficha: con deep link la ficha puede ser la única ruta del root
 /// nav (F5 directo), donde `Navigator.pop` dejaría la pantalla en blanco.
 void fichaGoBack(BuildContext context) {
-  goBackOr(context, '/operators');
+  final String fallback = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(operatorInfoBackRouteProvider);
+  goBackOr(context, fallback);
 }
 
 /// Ancho máximo del contenido de la ficha en ventanas no-compactas
@@ -70,7 +75,8 @@ class SkeletonBottomPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 12),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 12),
       child: Center(
         // Con heightFactor la altura es la de la píldora; sin él, Center se
         // estira al alto del slot y la píldora quedaría a media pantalla.
@@ -96,12 +102,16 @@ class SkeletonBottomPill extends StatelessWidget {
 Future<Widget> buildOperatorInfo(
   operator, {
   int initialTabIndex = 0,
+  Widget? accountBanner,
+  Object? heroTag,
 }) async {
   await Future.delayed(const Duration(milliseconds: 300));
   return OperatorInfo(
     key: Key('${operator.id}completed'),
     operator: operator,
     initialTabIndex: initialTabIndex,
+    accountBanner: accountBanner,
+    heroTag: heroTag,
   );
 }
 
@@ -112,10 +122,19 @@ class OperatorInfoSkeletonPage extends StatelessWidget {
 
   /// Sub-pestaña inicial (`?tab=art|voice`): 0 Archive, 1 Art, 2 Voice.
   final int initialTabIndex;
+
+  /// Banner de cuenta opcional dentro de Archive.
+  final Widget? accountBanner;
+
+  /// Tag del Hero; el roster de cuenta usa un namespace distinto.
+  final Object? heroTag;
+
   const OperatorInfoSkeletonPage({
     super.key,
     required this.operator,
     this.initialTabIndex = 0,
+    this.accountBanner,
+    this.heroTag,
   });
 
   @override
@@ -142,7 +161,12 @@ class OperatorInfoSkeletonPage extends StatelessWidget {
     return Shimmer(
       linearGradient: shimmerGradient,
       child: FutureBuilder(
-        future: buildOperatorInfo(operator, initialTabIndex: initialTabIndex),
+        future: buildOperatorInfo(
+          operator,
+          initialTabIndex: initialTabIndex,
+          accountBanner: accountBanner,
+          heroTag: heroTag,
+        ),
         builder: (context, snapshot) {
           return AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
@@ -151,6 +175,7 @@ class OperatorInfoSkeletonPage extends StatelessWidget {
                 : OperatorInfoPlaceholder(
                     key: Key('${operator.id}unfinished'),
                     operator: operator,
+                    heroTag: heroTag,
                   ),
           );
         },
@@ -164,16 +189,26 @@ class OperatorInfo extends ConsumerWidget {
     super.key,
     required this.operator,
     this.initialTabIndex = 0,
+    this.accountBanner,
+    this.heroTag,
   });
   final Operator operator;
 
   /// Sub-pestaña inicial desde la query `?tab=` de `/operators/:id`.
   final int initialTabIndex;
 
+  /// Banner de cuenta opcional dentro de Archive.
+  final Widget? accountBanner;
+
+  /// Tag del Hero; el roster de cuenta usa un namespace distinto.
+  final Object? heroTag;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final translucent = ref.watch(configProvider.select((p) => p.useTranslucentUi));
-    final operatorThemeAsync = ref.watch(operatorColorThemeProvider(operator.id));
+    final translucent =
+        ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final operatorThemeAsync =
+        ref.watch(operatorColorThemeProvider(operator.id));
 
     List<Tab> tabs = <Tab>[
       const Tab(text: 'Archive', icon: Icon(Icons.file_present)),
@@ -189,7 +224,11 @@ class OperatorInfo extends ConsumerWidget {
         body: TabBarView(
           physics: const NeverScrollableScrollPhysics(),
           children: <Widget>[
-            ArchivePage(operator),
+            ArchivePage(
+              operator,
+              accountBanner: accountBanner,
+              heroTag: heroTag,
+            ),
             ArtPage(operator),
             VoicePage(operator),
           ],
@@ -216,7 +255,12 @@ class OperatorInfo extends ConsumerWidget {
 
 class OperatorInfoPlaceholder extends ConsumerWidget {
   final Operator operator;
-  const OperatorInfoPlaceholder({super.key, required this.operator});
+  final Object? heroTag;
+  const OperatorInfoPlaceholder({
+    super.key,
+    required this.operator,
+    this.heroTag,
+  });
 
   /// Rama compact: layout original de móvil.
   List<Widget> _compactSlivers(BuildContext context) {
@@ -244,16 +288,19 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
                               ),
                             ],
                             border: Border.all(
-                              color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
                               width: 4.0,
                               style: BorderStyle.solid,
                             ),
                             color: const Color.fromARGB(255, 241, 241, 241),
                           ),
                           child: Hero(
-                            tag: operator.id,
+                            tag: heroTag ?? operator.id,
                             child: StoredCustomImage(
-                              filename: operatorAvatarCacheFilename(operator.id),
+                              filename:
+                                  operatorAvatarCacheFilename(operator.id),
                               type: CacheType.operatorAvatar,
                               fit: BoxFit.fitWidth,
                               placeholderColorBlendMode: BlendMode.modulate,
@@ -468,7 +515,8 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
         children: [
           Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: operatorInfoContentCap(context)),
+              constraints:
+                  BoxConstraints(maxWidth: operatorInfoContentCap(context)),
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
@@ -492,16 +540,19 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
                               ),
                             ],
                             border: Border.all(
-                              color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
                               width: 4.0,
                               style: BorderStyle.solid,
                             ),
                             color: const Color.fromARGB(255, 241, 241, 241),
                           ),
                           child: Hero(
-                            tag: operator.id,
+                            tag: heroTag ?? operator.id,
                             child: StoredCustomImage(
-                              filename: operatorAvatarCacheFilename(operator.id),
+                              filename:
+                                  operatorAvatarCacheFilename(operator.id),
                               type: CacheType.operatorAvatar,
                               fit: BoxFit.fitWidth,
                               placeholderColorBlendMode: BlendMode.modulate,
@@ -595,7 +646,8 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
     if (MediaQuery.sizeOf(context).width < 1200) {
       return Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: operatorInfoContentCap(context)),
+          constraints:
+              BoxConstraints(maxWidth: operatorInfoContentCap(context)),
           child: ShimmerLoadingMask(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,7 +690,8 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final translucent = ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final translucent =
+        ref.watch(configProvider.select((p) => p.useTranslucentUi));
 
     final List<Widget> contentSlivers =
         context.isCompact ? _compactSlivers(context) : _wideSlivers(context);
@@ -689,7 +742,9 @@ class OperatorInfoPlaceholder extends ConsumerWidget {
       bottomNavigationBar: context.isCompact
           ? ShimmerLoadingMask(
               child: Container(
-                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.paddingOf(context).bottom,
+                ),
                 width: MediaQuery.sizeOf(context).width,
                 height: 128,
                 decoration: const BoxDecoration(

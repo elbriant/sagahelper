@@ -28,7 +28,9 @@ enum CacheType {
 
   enemyImage('enemy'),
 
-  itemIcon('item');
+  itemIcon('item'),
+
+  storyImage('storyimg');
 
   final String folderLabel;
   const CacheType(this.folderLabel);
@@ -55,21 +57,26 @@ class LocalDataManager {
     local = await getApplicationDocumentsDirectory();
     cache = await getApplicationCacheDirectory();
 
-    var dirDownloadExists = await Directory("/storage/emulated/0/Download/").exists();
+    var dirDownloadExists =
+        await Directory("/storage/emulated/0/Download/").exists();
     download = dirDownloadExists
         ? Directory("/storage/emulated/0/Download/")
         : Directory("/storage/emulated/0/Downloads/");
 
     for (var server in Server.values) {
-      final dirExist = await Directory(p.join(local.path, server.folderLabel)).exists();
+      final dirExist =
+          await Directory(p.join(local.path, server.folderLabel)).exists();
       if (!dirExist) {
-        await Directory(p.join(local.path, server.folderLabel)).create(recursive: true);
+        await Directory(p.join(local.path, server.folderLabel))
+            .create(recursive: true);
       }
     }
     for (var caches in CacheType.values) {
-      final dirExist = await Directory(p.join(cache.path, caches.folderLabel)).exists();
+      final dirExist =
+          await Directory(p.join(cache.path, caches.folderLabel)).exists();
       if (!dirExist) {
-        await Directory(p.join(cache.path, caches.folderLabel)).create(recursive: true);
+        await Directory(p.join(cache.path, caches.folderLabel))
+            .create(recursive: true);
       }
     }
   }
@@ -81,21 +88,33 @@ class LocalDataManager {
 
   /// retrieves File, doesnt guarantees to exist
   static File localCacheFile(String filename, [CacheType? type]) {
-    return File(p.join(cache.path, type?.folderLabel ?? CacheType.other.folderLabel, filename));
+    return File(
+      p.join(
+        cache.path,
+        type?.folderLabel ?? CacheType.other.folderLabel,
+        filename,
+      ),
+    );
   }
 
-  static Future<File> localCacheFileExist(String filename, CacheType? type) async {
-    final file = await File(p.join(cache.path, type?.folderLabel ?? 'other', filename)).create(
+  static Future<File> localCacheFileExist(
+    String filename,
+    CacheType? type,
+  ) async {
+    final file =
+        await File(p.join(cache.path, type?.folderLabel ?? 'other', filename))
+            .create(
       recursive: true,
     );
     return file;
   }
 
   static File localCacheFileExistSync(String filename, CacheType? type) {
-    final file = File(p.join(cache.path, type?.folderLabel ?? 'other', filename))
-      ..createSync(
-        recursive: true,
-      );
+    final file =
+        File(p.join(cache.path, type?.folderLabel ?? 'other', filename))
+          ..createSync(
+            recursive: true,
+          );
     return file;
   }
 }

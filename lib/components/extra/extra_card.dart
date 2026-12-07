@@ -15,6 +15,7 @@ class ExtraEntry {
     required this.route,
     required this.icon,
     required this.backgrounds,
+    this.fit = BoxFit.contain,
   });
 
   final String title;
@@ -26,6 +27,9 @@ class ExtraEntry {
 
   /// Assets locales que rotan como fondo: funcionan sin conexión.
   final List<String> backgrounds;
+
+  /// Ajuste de la capa nítida; `cover` para artes que deben llenar la card.
+  final BoxFit fit;
 }
 
 /// Card grande del hub: fondo que rota con cross-fade y texto sobre un scrim.
@@ -113,6 +117,7 @@ class _ExtraCardState extends State<ExtraCard> {
               child: _ExtraScene(
                 key: ValueKey<int>(_index),
                 asset: backgrounds[_index],
+                fit: widget.entry.fit,
               ),
             ),
             // Scrim inferior para que el texto se lea sobre cualquier imagen.
@@ -138,7 +143,8 @@ class _ExtraCardState extends State<ExtraCard> {
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(14.0),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                  border:
+                      Border.all(color: Colors.white.withValues(alpha: 0.16)),
                 ),
                 child: Icon(widget.entry.icon, size: 20, color: Colors.white),
               ),
@@ -195,9 +201,10 @@ class _ExtraCardState extends State<ExtraCard> {
 /// Escena de fondo: la imagen desenfocada llenando la card y la misma imagen
 /// nítida centrada. Así cualquier proporción de imagen queda bien.
 class _ExtraScene extends StatelessWidget {
-  const _ExtraScene({super.key, required this.asset});
+  const _ExtraScene({super.key, required this.asset, required this.fit});
 
   final String asset;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -217,14 +224,22 @@ class _ExtraScene extends StatelessWidget {
           ),
         ),
         const ColoredBox(color: Color(0x59000000)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32.0, 32.0, 32.0, 72.0),
-          child: Image.asset(
+        if (fit == BoxFit.cover)
+          Image.asset(
             asset,
-            fit: BoxFit.contain,
+            fit: BoxFit.cover,
+            alignment: Alignment.centerRight,
             filterQuality: FilterQuality.medium,
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(32.0, 32.0, 32.0, 72.0),
+            child: Image.asset(
+              asset,
+              fit: fit,
+              filterQuality: FilterQuality.medium,
+            ),
           ),
-        ),
       ],
     );
   }

@@ -8,10 +8,12 @@ class PotentialsTile extends StatelessWidget {
     required this.operator,
     required this.currentPot,
     required this.potSetter,
+    this.minPot = 0,
   });
 
   final Operator operator;
   final int currentPot;
+  final int minPot;
 
   final ValueSetter<int> potSetter;
 
@@ -21,6 +23,7 @@ class PotentialsTile extends StatelessWidget {
       children: List.generate(operator.potentials.length, (index) {
         return LilButton(
           selected: index <= currentPot - 1,
+          deactivated: index < minPot,
           icon: Row(
             children: [
               Image.asset(

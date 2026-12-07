@@ -1,0 +1,46 @@
+{
+  "obt/main/level_main_02-01_beg": {
+    "id": "curated_lowercase_should_be_skipped"
+  },
+  "obt/guide/intro": {
+    "id": "guide_intro"
+  },
+  "obt/guide/advanced": {
+    "id": "guide_advanced"
+  },
+  "obt/guide/intro_upper": {
+    "id": "guide_upper"
+  },
+  "OBT/GUIDE/INTRO_UPPER": {
+    "id": "guide_upper_duplicate"
+  },
+  "obt/guide/disabled_guide": {
+    "id": "disabled_guide",
+    "disabled": true
+  },
+  "obt/guide/also_disabled": {
+    "disabled": true
+  },
+  "obt/guide/collision": {
+    "id": "main_10_0"
+  },
+  "obt/tutorial/tut_01": {
+    "id": "tut_01"
+  },
+  "story/obt/tutorial/tut_02.txt": {
+    "id": "tut_02"
+  },
+  "obt/sandboxperm/sandbox_01": {},
+  "activities/act1autochess/stage_01.txt": {
+    "id": "autochess_01"
+  },
+  "/obt/roguelike/run_01": {
+    "id": "run_01"
+  },
+  "": {
+    "id": "empty_key"
+  },
+  "/": {
+    "id": "slash_key"
+  }
+}

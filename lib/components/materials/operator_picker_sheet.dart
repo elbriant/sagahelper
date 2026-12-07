@@ -59,7 +59,8 @@ class _OperatorPickerSheetState extends State<_OperatorPickerSheet> {
               (Operator op) =>
                   op.name.toLowerCase().contains(needle) ||
                   op.names.any(
-                      (String name) => name.toLowerCase().contains(needle),),
+                    (String name) => name.toLowerCase().contains(needle),
+                  ),
             )
             .toList();
 
@@ -104,8 +105,9 @@ class _OperatorPickerSheetState extends State<_OperatorPickerSheet> {
                     trailing: Text(
                       '${op.rarity}★',
                       style: TextStyle(
-                          color: rarityColors[op.rarity],
-                          fontWeight: FontWeight.w700,),
+                        color: rarityColors[op.rarity],
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     onTap: () {
                       widget.onPick(op);

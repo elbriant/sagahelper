@@ -1,0 +1,113 @@
+{
+  "user": {
+    "status": {
+      "nickName": "FixtureDoc",
+      "nickNumber": "1234",
+      "level": 87,
+      "exp": 12345,
+      "uid": "998877",
+      "serverName": "Terra",
+      "resume": "Test bio",
+      "registerTs": 1579765456,
+      "lastOnlineTs": 1600000000,
+      "mainStageProgress": "main_04-01",
+      "secretary": "char_103_angel",
+      "secretarySkinId": "char_103_angel#2",
+      "gold": 1234567,
+      "diamondShard": 4200,
+      "payDiamond": 5,
+      "freeDiamond": 7,
+      "socialPoint": 300,
+      "gachaTicket": 2,
+      "tenGachaTicket": 1,
+      "recruitLicense": 10,
+      "hggShard": 11,
+      "lggShard": 22,
+      "practiceTicket": 3,
+      "ap": 100
+    },
+    "troop": {
+      "chars": {
+        "1001": {
+          "charId": "char_103_angel",
+          "level": 20,
+          "evolvePhase": 2,
+          "potentialRank": 1,
+          "favorPoint": 150,
+          "mainSkillLvl": 7,
+          "gainTime": 1579765456,
+          "skin": "char_103_angel#2",
+          "skills": [
+            {
+              "skillId": "skchr_angel_1",
+              "specializeLevel": 0,
+              "unlock": true
+            },
+            {
+              "skillId": "skchr_angel_2",
+              "specializeLevel": 1,
+              "unlock": true
+            },
+            {
+              "skillId": "skchr_angel_3",
+              "specializeLevel": 3,
+              "unlock": 1
+            }
+          ],
+          "equip": {
+            "uniequip_001_angel": {
+              "level": 3,
+              "locked": false,
+              "hide": false
+            },
+            "uniequip_002_angel": {
+              "level": 7,
+              "locked": true,
+              "hide": false
+            }
+          }
+        },
+        "1002": {
+          "charId": "char_002_amiya",
+          "level": 1,
+          "evolvePhase": 0,
+          "potentialRank": 0,
+          "favorPoint": 30000,
+          "mainSkillLvl": 10,
+          "skin": "char_002_amiya#1",
+          "skills": [
+            {
+              "skillId": "skchr_amiya_1",
+              "specializeLevel": 3,
+              "unlock": true
+            }
+          ],
+          "equip": {}
+        }
+      }
+    },
+    "inventory": {
+      "3001": 5,
+      "30011": 12,
+      "3251": 3
+    },
+    "consumable": {
+      "3002": {
+        "lot1": {"ts": 123, "count": 2},
+        "lot2": {"ts": 456, "count": 3}
+      }
+    },
+    "skin": {
+      "characterSkins": {
+        "char_103_angel#2": true,
+        "char_103_angel#3": false,
+        "char_002_amiya#1": true,
+        "char_103_angel@wild#1": 1699999999,
+        "char_002_amiya@kfc#1": "1700000000"
+      },
+      "skinTs": {
+        "char_2025_shu@test#1": 1700000001
+      }
+    }
+  }
+}

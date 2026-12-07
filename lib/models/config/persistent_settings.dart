@@ -55,6 +55,8 @@ class PersistentSettings {
   /// Ajustes del visor de entidades (tipos visibles, variantes, columnas).
   final CatalogOptions entityViewerOptions;
 
+  final String accountBaseUrl;
+
   int get customThemeIndex {
     return allCustomThemes.indexOf(customTheme);
   }
@@ -88,6 +90,7 @@ class PersistentSettings {
     required this.audioDownloadConfirmation,
     required this.showNewOperatorBadge,
     required this.entityViewerOptions,
+    required this.accountBaseUrl,
   });
 
   PersistentSettings copyWith({
@@ -119,6 +122,7 @@ class PersistentSettings {
     bool? audioDownloadConfirmation,
     bool? showNewOperatorBadge,
     CatalogOptions? entityViewerOptions,
+    String? accountBaseUrl,
   }) {
     return PersistentSettings(
       currentServer: currentServer ?? this.currentServer,
@@ -160,6 +164,7 @@ class PersistentSettings {
           audioDownloadConfirmation ?? this.audioDownloadConfirmation,
       showNewOperatorBadge: showNewOperatorBadge ?? this.showNewOperatorBadge,
       entityViewerOptions: entityViewerOptions ?? this.entityViewerOptions,
+      accountBaseUrl: accountBaseUrl ?? this.accountBaseUrl,
     );
   }
 }

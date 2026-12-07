@@ -15,6 +15,7 @@ import 'package:photo_view/photo_view_gallery.dart';
 import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/components/styled_buttons.dart';
 import 'package:sagahelper/components/traslucent_ui.dart';
+import 'package:sagahelper/core/account/skin_ownership.dart';
 import 'package:sagahelper/core/cached_image_provider.dart';
 import 'package:sagahelper/core/app_sheet.dart';
 import 'package:sagahelper/core/global_data.dart';
@@ -24,9 +25,11 @@ import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/core/snack_bar_service.dart';
 import 'package:sagahelper/core/user_download.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
+import 'package:sagahelper/models/account/account_operator.dart';
 import 'dart:developer' as dev;
 import 'package:sagahelper/models/operator.dart';
 import 'package:sagahelper/core/notification_service.dart';
+import 'package:sagahelper/providers/account/account_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
 import 'package:sagahelper/providers/style_provider.dart';
@@ -125,8 +128,10 @@ class _ArtPageState extends ConsumerState<ArtPage> {
 
   void downloadArt() async {
     if (!ref.read(effectiveIsConnectedProvider)) {
-      SnackBarService.showSnackBar('No internet connection',
-          type: SnackBarType.failure,);
+      SnackBarService.showSnackBar(
+        'No internet connection',
+        type: SnackBarType.failure,
+      );
       return;
     }
 
@@ -216,7 +221,9 @@ class _ArtPageState extends ConsumerState<ArtPage> {
               child: SingleChildScrollView(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                      vertical: 8.0, horizontal: 24.0,),
+                    vertical: 8.0,
+                    horizontal: 24.0,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
@@ -253,7 +260,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                       const SizedBox(height: 20),
                       skinInfo["displaySkin"]["modelName"] != null
                           ? Text(
-                              'Model: ${skinInfo["displaySkin"]["modelName"]}',)
+                              'Model: ${skinInfo["displaySkin"]["modelName"]}',
+                            )
                           : null,
                       skinInfo["displaySkin"]["drawerList"] != null
                           ? Text(
@@ -299,7 +307,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                                 text: skinInfo["displaySkin"]["description"],
                                 tags: tags,
                                 style: const TextStyle(
-                                    fontStyle: FontStyle.italic,),
+                                  fontStyle: FontStyle.italic,
+                                ),
                                 async: true,
                               ),
                             )
@@ -386,11 +395,27 @@ class _ArtPageState extends ConsumerState<ArtPage> {
 
   @override
   Widget build(BuildContext context) {
+    final snapshot = ref.watch(accountSnapshotProvider);
+    final Set<String> ownedSkins = snapshot?.ownedSkins ?? const <String>{};
+    final bool accountMode = ref.watch(accountModeProvider);
+    final AccountOperatorProgress? progress =
+        ref.watch(accountOperatorProgressProvider);
+
     List<Widget> skinChildren =
         List.generate(widget.operator.skinsList.length, (int index) {
-      String avatarLink =
-          '$kAvatarRepo/${widget.operator.skinsList[index]['avatarId']}.png'
-              .githubEncode();
+      final Map<String, dynamic> skin = widget.operator.skinsList[index];
+      final String skinId =
+          skin['skinId'] is String ? skin['skinId'] as String : '';
+      final bool owned = !accountMode || progress == null
+          ? false
+          : accountOwnsSkin(
+              skinId: skinId,
+              operatorId: widget.operator.id,
+              progress: progress,
+              ownedSkins: ownedSkins,
+            );
+      final bool notOwned = accountMode && !owned;
+      String avatarLink = '$kAvatarRepo/${skin['avatarId']}.png'.githubEncode();
 
       final bool isActive = !context.isCompact && index == selectedIndex;
 
@@ -419,11 +444,30 @@ class _ArtPageState extends ConsumerState<ArtPage> {
               // width/height null de stored_image.dart) quedaba permanente.
               StoredFadeInImage(
                 imageUrl: avatarLink,
-                filename: '${widget.operator.skinsList[index]['avatarId']}.png',
+                filename: '${skin['avatarId']}.png',
                 type: CacheType.operatorAvatar,
                 width: 80,
                 height: 80,
               ),
+              if (notOwned)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 2.0),
+                    color: Colors.black.withValues(alpha: 0.72),
+                    child: const Text(
+                      'Not owned',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.0,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
               Positioned.fill(
                 child: Material(
                   type: MaterialType.transparency,
@@ -627,7 +671,8 @@ class _ArtPageState extends ConsumerState<ArtPage> {
                     final double height = 80;
                     final carousel = Container(
                       margin: EdgeInsets.only(
-                          bottom: MediaQuery.of(context).padding.bottom,),
+                        bottom: MediaQuery.of(context).padding.bottom,
+                      ),
                       height: height,
                       color: Theme.of(context)
                           .colorScheme
@@ -843,7 +888,8 @@ class _FullscreenArtsPageState extends State<FullscreenArtsPage> {
                   color: Theme.of(context).colorScheme.surfaceContainerLowest,
                 ),
                 heroAttributes: PhotoViewHeroAttributes(
-                    tag: '${widget.selectedIndex} hero',),
+                  tag: '${widget.selectedIndex} hero',
+                ),
               ),
             ),
     );

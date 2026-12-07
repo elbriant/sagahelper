@@ -27,7 +27,8 @@ List<Operator>? computingRelatedOps(List input) {
       }
     }
   } else {
-    for (List group in (input[1]["spCharGroups"] as Map<String, dynamic>).values) {
+    for (List group
+        in (input[1]["spCharGroups"] as Map<String, dynamic>).values) {
       if (group.contains(input[0])) {
         opGroup = group;
         break;
@@ -41,7 +42,8 @@ List<Operator>? computingRelatedOps(List input) {
   for (final opId in opGroup) {
     if (opId == input[0]) continue;
 
-    final relOp = (input[2] as List<Operator>).singleWhere((element) => element.id == opId);
+    final relOp = (input[2] as List<Operator>)
+        .singleWhere((element) => element.id == opId);
 
     result.add(relOp);
   }
@@ -51,7 +53,14 @@ List<Operator>? computingRelatedOps(List input) {
 
 class ArchivePage extends ConsumerStatefulWidget {
   final Operator operator;
-  const ArchivePage(this.operator, {super.key});
+  final Widget? accountBanner;
+  final Object? heroTag;
+  const ArchivePage(
+    this.operator, {
+    super.key,
+    this.accountBanner,
+    this.heroTag,
+  });
 
   @override
   ConsumerState<ArchivePage> createState() => _ArchivePageState();
@@ -68,7 +77,6 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
   late final List<Widget> secChildren;
 
   late Future<List<Operator>?> relatedOperatorList;
-
   @override
   bool get wantKeepAlive => true;
 
@@ -78,15 +86,19 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
 
     relatedOperatorList = getRelatedOps();
 
-    _secondaryTabController = TabController(vsync: this, length: _secTabs.length)
-      ..addListener(() {
-        setState(() {
-          // Rebuild the tab content when the controller index changes.
-        });
-      });
+    _secondaryTabController =
+        TabController(vsync: this, length: _secTabs.length)
+          ..addListener(() {
+            setState(() {
+              // Rebuild the tab content when the controller index changes.
+            });
+          });
 
     secChildren = [
-      OpinfoArchiveSkill(widget.operator),
+      OpinfoArchiveSkill(
+        widget.operator,
+        leading: widget.accountBanner,
+      ),
       OpinfoArchiveLore(widget.operator),
     ];
   }
@@ -100,7 +112,13 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
     final bool opHasPatch = widget.operator.opPatched;
 
     /// should have made this with a class smh
-    final List input = [widget.operator.id, charMeta, opList, charPatch, opHasPatch];
+    final List input = [
+      widget.operator.id,
+      charMeta,
+      opList,
+      charPatch,
+      opHasPatch,
+    ];
 
     return await compute(computingRelatedOps, input);
   }
@@ -141,7 +159,9 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
                         child: Row(
                           children: List.generate(
                             snapshot.data!.length,
-                            (index) => OperatorLilCard(operator: snapshot.data![index]),
+                            (index) => OperatorLilCard(
+                              operator: snapshot.data![index],
+                            ),
                           ),
                         ),
                       ),
@@ -179,7 +199,10 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
                       ),
                     ),
               backgroundColor: conf.useTranslucentUi
-                  ? Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: 0.5)
+                  ? Theme.of(context)
+                      .colorScheme
+                      .surfaceContainer
+                      .withValues(alpha: 0.5)
                   : null,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
@@ -192,13 +215,17 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
                     final isFavorite = favorites.contains(widget.operator.id);
                     return IconButton(
                       onPressed: () {
-                        ref.read(favoritesProvider.notifier).toggleFavorite(widget.operator.id);
+                        ref
+                            .read(favoritesProvider.notifier)
+                            .toggleFavorite(widget.operator.id);
                       },
                       icon: Icon(
                         isFavorite ? Icons.favorite : Icons.favorite_border,
                         color: isFavorite ? Colors.red : null,
                       ),
-                      tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
+                      tooltip: isFavorite
+                          ? 'Remove from favorites'
+                          : 'Add to favorites',
                     );
                   },
                 ),
@@ -207,9 +234,10 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
                     SwitchListTile(
                       value: conf.opInfoMenuShowAdvanced,
                       onChanged: (bool value) {
-                        ref
-                            .read(configProvider.notifier)
-                            .updateSettings(ConfigKeys.opInfoMenuShowAdvanced, value);
+                        ref.read(configProvider.notifier).updateSettings(
+                              ConfigKeys.opInfoMenuShowAdvanced,
+                              value,
+                            );
                       },
                       title: const Text('Show advanced'),
                     ),
@@ -238,6 +266,7 @@ class _ArchivePageState extends ConsumerState<ArchivePage>
                 OpinfoArchiveHeader(
                   operator: widget.operator,
                   relatedOps: relatedOperatorHeader,
+                  heroTag: widget.heroTag,
                 ),
                 Center(
                   child: ConstrainedBox(

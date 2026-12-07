@@ -14,12 +14,15 @@ import 'package:sagahelper/core/cached_image_provider.dart';
 import 'package:sagahelper/core/app_sheet.dart';
 import 'package:sagahelper/core/global_data.dart';
 import 'package:sagahelper/core/materials/material_costs.dart';
+import 'package:sagahelper/models/account/account_operator.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/models/materials/material_bag.dart';
 import 'package:sagahelper/models/operator.dart';
+import 'package:sagahelper/providers/account/account_provider.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
 import 'package:sagahelper/providers/operator_context_provider.dart';
+import 'package:sagahelper/providers/operator_material_provider.dart';
 import 'package:sagahelper/providers/style_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
 import 'package:styled_text/styled_text.dart';
@@ -50,7 +53,9 @@ List<List<int>> calculateStagesList(List<Map?> modulesStats) {
     modulesStats.length,
     (index) {
       List<int> modStages = List.generate(
-          (modulesStats[index]?['phases'] as List?)?.length ?? 0, (n) => n,);
+        (modulesStats[index]?['phases'] as List?)?.length ?? 0,
+        (n) => n,
+      );
       modStages.sort();
       return modStages;
     },
@@ -131,15 +136,37 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
     modulesInfoList =
         await compute(calculateModulesInfo, [widget.operator, moduleInfoTable]);
     moduleStatList = await compute(
-        calculateModulesStats, [modulesInfoList, modulesStatTable],);
+      calculateModulesStats,
+      [modulesInfoList, modulesStatTable],
+    );
     modStagesList = await compute(calculateStagesList, moduleStatList);
     modPotsList = await compute(calculatePotsList, moduleStatList);
 
     if (mounted) {
+      final bool accountMode = ref.read(accountModeProvider);
       setState(() {
         dataLoaded = true;
+        if (accountMode) {
+          currentStage = _accountStageFor(0);
+        }
       });
+      if (accountMode) calculateOperatorContextChanges();
     }
+  }
+
+  int _accountStageFor(int index) {
+    final List<String>? modules = widget.operator.modules;
+    if (modules == null || index < 0 || index >= modules.length) return 0;
+    final int purchased = ref
+            .read(operatorBaselineSourceProvider)
+            .baselineFor(widget.operator.id)
+            ?.moduleStageOf(modules[index]) ??
+        0;
+    if (purchased <= 0) return 0;
+    final int maxStage = index < modStagesList.length
+        ? (modStagesList[index].lastOrNull ?? 0)
+        : 2;
+    return accountModuleStageIndex(purchased, maxStage);
   }
 
   @override
@@ -408,7 +435,9 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
     setState(() {
       currentModule = index;
 
-      currentStage = modStagesList[currentModule].lastOrNull ?? 0;
+      currentStage = ref.read(accountModeProvider)
+          ? _accountStageFor(currentModule)
+          : modStagesList[currentModule].lastOrNull ?? 0;
 
       if (localPotential != null) {
         localPotential = null;
@@ -419,11 +448,16 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
 
   void setStage(int stage) {
     if (stage == currentStage) return;
+    if (ref.read(accountModeProvider) && stage < _minStageFor(currentModule)) {
+      return;
+    }
     setState(() {
       currentStage = stage;
     });
     calculateOperatorContextChanges();
   }
+
+  int _minStageFor(int index) => _accountStageFor(index);
 
   void setPotential(int pot) {
     if (localPotential == pot) return;
@@ -445,21 +479,34 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
     final Object? equipInfo = equipDict[modules[currentModule]];
     if (equipInfo is! Map<String, dynamic>) return;
 
+    final bool accountMode = ref.read(accountModeProvider);
+    final int accountStage = ref
+            .read(operatorBaselineSourceProvider)
+            .baselineFor(widget.operator.id)
+            ?.moduleStageOf(modules[currentModule]) ??
+        0;
+    final int toStage = currentStage + 1;
+    final int fromStage =
+        (accountMode ? accountStage : 0).clamp(0, toStage).toInt();
+
     final MaterialBag bag = moduleCost(
       equipInfo: equipInfo,
-      fromStage: 0,
-      toStage: currentStage + 1,
+      fromStage: fromStage,
+      toStage: toStage,
     );
 
     showMaterialCostSheet(
       context: context,
-      title: 'Module · Stage ${currentStage + 1}',
+      title: 'Module · Stage $fromStage → $toStage',
       bag: bag,
+      defaultByStep: !accountMode,
+      accountMode: accountMode,
       // Todas las etapas del módulo; el resumen va hasta la seleccionada.
       steps: moduleSteps(
         equipInfo: equipInfo,
         fromStage: 0,
         toStage: 3,
+        completedThrough: accountMode ? accountStage : 0,
       ),
     );
   }
@@ -470,6 +517,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
         ref.watch(operatorContextProvider.select((p) => p.elite));
     final currentPotential =
         ref.watch(operatorContextProvider.select((p) => p.potential));
+    final bool accountMode = ref.watch(accountModeProvider);
+    final int minStage = accountMode ? _minStageFor(currentModule) : 0;
     final tagsAsArknights =
         ref.watch(styleProvider.select((p) => p.tagsAsArknights));
 
@@ -564,7 +613,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                                           as String,
                                     )
                                   : const AssetImage(
-                                      'assets/placeholders/original.png',),
+                                      'assets/placeholders/original.png',
+                                    ),
                               colorBlendMode: BlendMode.modulate,
                               color: selected
                                   ? Theme.of(context).colorScheme.surface
@@ -601,9 +651,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(6),
                     color: HSLColor.fromColor(
-                            Theme.of(context).colorScheme.primary,)
-                        .withLightness(0.10)
-                        .toColor(),
+                      Theme.of(context).colorScheme.primary,
+                    ).withLightness(0.10).toColor(),
                   ),
                   child: Stack(
                     alignment: Alignment.center,
@@ -621,7 +670,8 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                                     as String,
                               )
                             : const AssetImage(
-                                'assets/placeholders/original.png',),
+                                'assets/placeholders/original.png',
+                              ),
                         filterQuality: FilterQuality.high,
                         width: 60 / 1.4,
                         height: 56 / 1.4,
@@ -661,14 +711,17 @@ class _OperatorModulesState extends ConsumerState<OperatorModules> {
                           return LilButton(
                             selected: modStagesList[currentModule][index] ==
                                 currentStage,
+                            deactivated: accountMode &&
+                                modStagesList[currentModule][index] < minStage,
                             fun: () => setStage(index),
                             icon: Text.rich(
                               textScaler: const TextScaler.linear(0.8),
                               TextSpan(
                                 children: [
                                   const TextSpan(
-                                      text: 'Stage',
-                                      style: TextStyle(fontSize: 10),),
+                                    text: 'Stage',
+                                    style: TextStyle(fontSize: 10),
+                                  ),
                                   TextSpan(
                                     text: (modStagesList[currentModule][index] +
                                             1)

@@ -4,28 +4,27 @@ import 'package:sagahelper/models/config/types.dart' show OperatorDisplayMode;
 import 'package:sagahelper/providers/server_provider.dart';
 
 /// todo list
-/// TODO: story 
+/// TODO: story
 /// TODO: story reader lite
-/// TODO: saga.ia for story or lore lookups???
-/// TODO: stage viewer
-/// TODO: IS Item viewer
 /// TODO: account viewing with arkprts
-/// TODO: comments with account??
-/// TODO: penguin stats?
-/// TODO: add brand logo to the skins viewer IN THE BACKGROUND
-///
-///
+
 // TODO: maybe add real release date sorting with
 // https://github.com/ArknightsAssets/releasever/blob/master/releasever.json
+/// TODO: dynamic and chibi spine
+/// TODO: IS Item viewer
+/// TODO: add brand logo to the skins viewer IN THE BACKGROUND and originite cost for the skin in info
 
-// TODO: maybe hold tap on elite, skill and mod to show cost material
-// do a tip show to say this ||
+/// TODO: saga.ia for story or lore lookups???
+/// TODO: stage viewer
+/// TODO: comments with account??
+/// TODO: penguin stats?
 
 // TODO: languages: 2 kind of languages, app text = manually translated, game text = machine or api tranlation on demand? make it customizable how much it'll translate
-/// TODO: dynamic and chibi spine
+// related to languages: first try using server languange and then translate, have an option to use officially translated language (for example EN language in EN server when using JP server), and then the translation, both have to be configurable
+
+/// TODO: minigames???
 
 /// bug list
-
 
 // ----------------- run time flags
 
@@ -35,7 +34,7 @@ bool flagCheckForAppUpdates = false;
 
 // ------------- constants
 
-const String appVersion = "Beta 0.5.0";
+const String appVersion = "Beta 0.7.0";
 
 const Map<String, Map> credits = {
   "elbriant - Sagapi-gamedata": {
@@ -85,24 +84,17 @@ String gamedataRepo(Server s) {
 }
 
 // Assets from sagapi-assets repo
-const String kAvatarRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/charavatars';
-const String kSkillRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/skills';
-const String kBaseSkillRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/building_skill';
-const String kTokenAvatarRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/charavatars';
-const String kPortraitRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/charportraits';
-const String kArtRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/chararts';
-const String kLogoRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/logo';
-const String kModImgRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/ui/uniequipimg';
-const String kModIconRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/ui/uniequiptype';
+const String kSagapiAssetsBase =
+    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets';
+const String kAvatarRepo = '$kSagapiAssetsBase/charavatars';
+const String kSkillRepo = '$kSagapiAssetsBase/skills';
+const String kBaseSkillRepo = '$kSagapiAssetsBase/building_skill';
+const String kTokenAvatarRepo = kAvatarRepo;
+const String kPortraitRepo = '$kSagapiAssetsBase/charportraits';
+const String kArtRepo = '$kSagapiAssetsBase/chararts';
+const String kLogoRepo = '$kSagapiAssetsBase/logo';
+const String kModImgRepo = '$kSagapiAssetsBase/ui/uniequipimg';
+const String kModIconRepo = '$kSagapiAssetsBase/ui/uniequiptype';
 
 // El CDN usa mayúsculas en estos nombres de tipoIcon.
 const Map<String, String> kModuleIconNameExceptions = {
@@ -114,17 +106,16 @@ const Map<String, String> kModuleIconNameExceptions = {
 String moduleIconUrl(String typeIcon) =>
     '$kModIconRepo/${kModuleIconNameExceptions[typeIcon.toLowerCase()] ?? typeIcon.toLowerCase()}.png';
 const String kSubProfessionIconRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/ui/subprofessionicon';
-const String kSkinBrandLogoRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/ui/brandimage';
+    '$kSagapiAssetsBase/ui/subprofessionicon';
+const String kSkinBrandLogoRepo = '$kSagapiAssetsBase/ui/brandimage';
 
-// Enemy sprites from sagapi-assets repo
-const String kEnemyImgRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/enemies';
+const String kStoryCharacterRepo = '$kSagapiAssetsBase/avg/characters';
+const String kStoryBackgroundRepo = '$kSagapiAssetsBase/avg/backgrounds';
+const String kStoryImageRepo = '$kSagapiAssetsBase/avg/images';
+const String kStoryItemRepo = '$kSagapiAssetsBase/avg/items';
 
-// Item icons from sagapi-assets repo
-const String kItemIconRepo =
-    'https://raw.githubusercontent.com/elbriant/sagapi-assets/refs/heads/assets/assets/items';
+const String kEnemyImgRepo = '$kSagapiAssetsBase/enemies';
+const String kItemIconRepo = '$kSagapiAssetsBase/items';
 
 String itemIconUrl(String iconId) => '$kItemIconRepo/$iconId.png';
 
@@ -146,4 +137,5 @@ const List<String> opIdMustHaveE2Portrait = [
 ];
 
 // Voice Assets from sagapi-audio repo
-const String kVoiceRepo = 'https://github.com/elbriant/sagapi-audio/raw/refs/heads/audio/audio';
+const String kVoiceRepo =
+    'https://github.com/elbriant/sagapi-audio/raw/refs/heads/audio/audio';

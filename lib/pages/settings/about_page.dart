@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:flutter/material.dart';
 import 'package:sagahelper/components/traslucent_ui.dart';
@@ -8,6 +9,8 @@ import 'package:sagahelper/core/snack_bar_service.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
 import 'package:sagahelper/utils/misc.dart';
+
+final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
 
 class AboutSettings extends ConsumerWidget {
   const AboutSettings({super.key});
@@ -30,7 +33,8 @@ class AboutSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final translucent = ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final translucent =
+        ref.watch(configProvider.select((p) => p.useTranslucentUi));
     return Scaffold(
       extendBodyBehindAppBar: true,
       extendBody: true,
@@ -42,8 +46,10 @@ class AboutSettings extends ConsumerWidget {
             color: translucent ? Colors.transparent : null,
           ),
         ),
-        backgroundColor:
-            Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: translucent ? 0.5 : 1),
+        backgroundColor: Theme.of(context)
+            .colorScheme
+            .surfaceContainer
+            .withValues(alpha: translucent ? 0.5 : 1),
         title: const Text('About'),
         leading: IconButton(
           onPressed: () => goBackOr(context, '/more'),
@@ -70,7 +76,8 @@ class AboutSettings extends ConsumerWidget {
             if (context.isCompact)
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final height = (constraints.maxWidth / 1.15).clamp(200.0, 300.0);
+                  final height =
+                      (constraints.maxWidth / 1.15).clamp(200.0, 300.0);
                   return SizedBox(
                     height: height,
                     child: Image.asset(
@@ -92,7 +99,19 @@ class AboutSettings extends ConsumerWidget {
                   ),
                 ),
               ),
-            const ListTile(title: Text('Version'), subtitle: Text(appVersion)),
+            ListTile(
+              title: const Text('Version'),
+              subtitle: FutureBuilder<PackageInfo>(
+                future: _packageInfo,
+                builder: (
+                  BuildContext context,
+                  AsyncSnapshot<PackageInfo> snapshot,
+                ) {
+                  final String? version = snapshot.data?.version;
+                  return Text(version == null ? appVersion : 'Beta $version');
+                },
+              ),
+            ),
             ListTile(
               title: const Text('Check updates'),
               subtitle: const Text('tap to check for updates'),
@@ -119,7 +138,8 @@ class AboutSettings extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
-                  onPressed: () => openUrl('https://github.com/elbriant/sagahelper'),
+                  onPressed: () =>
+                      openUrl('https://github.com/elbriant/sagahelper'),
                   icon: Icon(
                     Icons.code,
                     size: 42,

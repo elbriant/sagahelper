@@ -54,7 +54,8 @@ class _DataSettingsState extends ConsumerState<DataSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final translucent = ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final translucent =
+        ref.watch(configProvider.select((p) => p.useTranslucentUi));
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -67,8 +68,10 @@ class _DataSettingsState extends ConsumerState<DataSettings> {
             color: translucent ? Colors.transparent : null,
           ),
         ),
-        backgroundColor:
-            Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: translucent ? 0.5 : 1),
+        backgroundColor: Theme.of(context)
+            .colorScheme
+            .surfaceContainer
+            .withValues(alpha: translucent ? 0.5 : 1),
         title: const Text('Server & Data'),
         leading: IconButton(
           onPressed: () => goBackOr(context, '/more'),
@@ -96,11 +99,16 @@ class _DataSettingsState extends ConsumerState<DataSettings> {
               const ServerTile(server: Server.jp),
               const Divider(),
               const ServerTile(server: Server.kr),
+              const Divider(),
+              const ServerTile(server: Server.tw),
               if (!kIsWeb) ...[
                 const SizedBox(height: 20),
                 Text(
                   'Drag to left to delete server data, drag to right to force fetch last data',
-                  style: TextStyle(color: Theme.of(context).colorScheme.outline, fontSize: 12),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.outline,
+                    fontSize: 12,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -119,7 +127,8 @@ class ServerTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final serverState = ref.watch(serverProvider(server));
-    final currentServer = ref.watch(configProvider.select((p) => p.currentServer));
+    final currentServer =
+        ref.watch(configProvider.select((p) => p.currentServer));
     final staticColors = ref.watch(styleProvider).colors;
 
     final String version = serverState.version ?? 'No version';
@@ -127,7 +136,9 @@ class ServerTile extends ConsumerWidget {
     final String? folderSize = serverState.folderSize;
 
     void changeServer(Server server) {
-      ref.read(configProvider.notifier).updateSettings(ConfigKeys.currentServer, server);
+      ref
+          .read(configProvider.notifier)
+          .updateSettings(ConfigKeys.currentServer, server);
 
       /// lobotomize the cacheProvider
       ref.invalidate(cacheProvider);

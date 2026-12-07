@@ -30,6 +30,22 @@
 | Q6: plan de la calculadora | Persistir en Hive con **varios planes con nombre**. Botón en el AppBar de Material Calculator con **Save / Load / Delete all**; cada plan se guarda bajo el servidor actual. Cargar reemplaza el plan en memoria; guardar con un nombre existente lo sobrescribe; borrado individual y "Delete all" de los planes del servidor actual. |
 | Rendimiento de imágenes (2026-12-02) | Reducir el fade de las imágenes en las grids de Entities/Items (~150 ms) y conservar `AnimatedScale`/`AnimatedOpacity` del icono de reserva (el usuario considera que quitarlo se ve mal). El detalle conserva el fade/animación largos. |
 
+### Decisiones del usuario (2026-12-05, Stories + cuenta + TW)
+
+| Tema | Decisión |
+|---|---|
+| Catálogo Stories | Catálogo curado (`story_review_table`) + catálogo extra con el resto de `story_table`, separado del curado. |
+| Lector | Vertical y horizontal paginado; el lector desbloquea landscape temporalmente en Android y restaura portrait al salir. |
+| Assets AVG | `sagapi-assets` ya publica `avg/characters`, `avg/backgrounds` y `avg/images`; URLs de muestra verificadas (200). La capa visual queda activa por defecto; `--dart-define=STORY_VISUALS=false` la apaga. Queda QA física de un fragmento real. |
+| ArkPRTS | URL configurable, por defecto `https://arkprts.ashlen.top`; login EN/JP/KR por código de email. |
+| Sesión | Persistir token en Hive; refrescar al abrir el panel; logout borra la sesión. |
+| Alcance de cuenta | Perfil, roster, inventario y búsqueda pública de otros jugadores. Sin caché offline completa. |
+| Mismatch de servidor | Avisar y ofrecer cambiar al servidor de la cuenta; si se rechaza, la cuenta queda bloqueada por mismatch. |
+| Ficha de cuenta | Reutilizar la ficha de operador con baseline real y comparar materiales con el inventario. |
+| TW | Añadir el servidor TW y corregir su hora a UTC+8. TW no se incluye en el login de cuenta (Yostar/Gryphline). |
+
+La capa visual AVG está activa: se verificaron `char_220_grani_5.png`, `bg_med.png`, `ac1_0.png` y sprites `avg_...$1` contra `sagapi-assets`. Queda la QA física de GT-1 en Firefox/Android; `STORY_VISUALS=false` permite volver al lector de texto si hiciera falta.
+
 ### Preguntas pendientes
 
 - Ninguna por ahora.
@@ -369,6 +385,76 @@ Verificación del auditor final: `flutter analyze --no-pub` **0 issues** (12,0 s
 Residual P2-11 (`existsSync` por build) si el scroll aún no convence. **QA física del usuario
 OK el 2026-12-03** para A-041…A-047; commit delegado.
 
+### 3.9 Implementación v0.7 (2026-12-07)
+
+> **Estado**: cerrada el 2026-12-07. Auditoría retroactiva del working tree `0.7.0+4`
+> (Stories, cuenta ArkPRTS, servidor TW y ajustes de materiales/operadores). Cambios: 47
+> archivos modificados, 88 archivos Dart nuevos, 8 assets locales y 32 archivos
+> test/fixtures nuevos. La tabla siguiente es el estado **inicial** de la ronda; el cierre está en §4
+> (A-048…A-067) y en la bitácora. Verificación final: `flutter analyze --no-pub` **0
+> issues**, `flutter test` **303/303**, `flutter build web --release` OK (89,0 s) y
+> `flutter build apk --release` OK (81,4 MB). Los archivos staged no se re-auditan salvo
+> interacción; las notas de `lib/core/global_data.dart` siguen exentas. Queda la QA física
+> Firefox/Android y la QA con cuenta real.
+
+**Núcleo/modelos nuevos**
+
+| Archivo | Estado |
+|---|---|
+| `lib/core/account/account_api.dart`, `account_parser.dart`, `account_snapshot_codec.dart`, `account_url.dart`, `account_module_labels.dart`, `account_supported_servers.dart`, `skin_ownership.dart` | PENDIENTE (A-050) |
+| `lib/core/stories/story_asset_source.dart`, `story_catalog_parser.dart`, `story_cover_parser.dart`, `story_path_resolver.dart`, `story_routes.dart`, `story_script_parser.dart`, `story_text_sanitizer.dart` | PENDIENTE (A-060, A-061) |
+| `lib/core/materials/material_shortfall.dart`, `lib/core/operators/operator_resolver.dart`, `operator_hero_tags.dart`, `lib/core/server_time.dart` | PENDIENTE |
+| `lib/models/account/*` (8), `lib/models/stories/*` (5), `lib/models/items/item_sort.dart` | PENDIENTE (A-050) |
+
+**Providers**
+
+| Archivo | Estado |
+|---|---|
+| `lib/providers/account/account_bootstrap.dart`, `account_provider.dart`, `account_selectors.dart` | PENDIENTE (A-050) |
+| `lib/providers/stories/story_catalog_provider.dart`, `story_cover_provider.dart`, `story_progress_provider.dart`, `story_raw_provider.dart`, `story_script_provider.dart` | PENDIENTE (A-060) |
+| `lib/providers/operator_info_route_provider.dart` | PENDIENTE |
+
+**Componentes/páginas**
+
+| Archivo | Estado |
+|---|---|
+| `lib/components/account/*` (6), `lib/components/stories/*` (9) | PENDIENTE (A-055–A-057, A-063) |
+| `lib/pages/account/*` (5), `lib/pages/stories/*` (5) | PENDIENTE (A-051, A-053, A-055, A-061) |
+| `lib/components/operator_info_page/opinfo_archive_header.dart`, `operator_talents.dart` | PENDIENTE (A-056, A-059) |
+| `lib/components/operator_info_page/operator_stats.dart`, `operator_skill.dart`, `operator_modules.dart`, `opinfo_archive_lore.dart`, `opinfo_archive_skill.dart`, `operator_container.dart`, `lib/components/potentials_tile.dart`, `lib/components/slider_selector.dart`, `lib/pages/operator/archive_page.dart`, `art_page.dart`, `skeleton.dart` | PENDIENTE |
+| `lib/components/materials/material_cost_list.dart`, `material_cost_sheet.dart`, `material_chip.dart`, `material_cost_button.dart`, `operator_picker_sheet.dart`, `plan_operator_card.dart` | PENDIENTE (A-054) |
+| `lib/components/items/game_item_tile.dart`, `lib/components/extra/extra_card.dart` | PENDIENTE (A-062) |
+
+**Rutas/arranque/plataforma**
+
+| Archivo | Estado |
+|---|---|
+| `lib/app.dart`, `lib/main.dart`, `lib/routes/home_route.dart`, `info_route.dart`, `items_route.dart`, `operator_info_route.dart` | PENDIENTE (A-061) |
+| `lib/models/config/config_manager.dart`, `local_data_manager.dart`, `persistent_settings.dart` | PENDIENTE |
+| `lib/data/game_data_source_io.dart`, `lib/data/game_data_source_web.dart`, `lib/providers/server_provider.dart` | PENDIENTE (A-048, A-049) |
+| `modded_packages/flowder-0.2.0/lib/src/flowder.dart`, `pubspec.yaml`, `android/app/build.gradle.kts`, `assets/extra/stories/*` | PENDIENTE (A-064) |
+
+**Tests/fixtures**
+
+| Archivo | Estado |
+|---|---|
+| `test/account_api_test.dart`, `account_parser_test.dart`, `account_snapshot_codec_test.dart`, `account_operator_test.dart`, `account_operator_banner_test.dart`, `account_module_labels_test.dart`, `skin_ownership_test.dart` | PENDIENTE |
+| `test/story_asset_source_test.dart`, `story_catalog_parser_test.dart`, `story_cover_parser_test.dart`, `story_path_resolver_test.dart`, `story_progress_test.dart`, `story_script_parser_test.dart`, `story_text_sanitizer_test.dart` | PENDIENTE |
+| `test/material_shortfall_test.dart`, `operator_talents_test.dart`, `server_time_test.dart`, `game_data_source_io_test.dart`, `test/fixtures/account/*`, `test/fixtures/story/*` | PENDIENTE |
+
+**Modificados con auditoría pendiente**
+
+`lib/components/operator_info_page/operator_talents.dart`, `opinfo_archive_lore.dart`,
+`opinfo_archive_skill.dart`, `lib/pages/operator/art_page.dart`, `lib/pages/settings/about_page.dart`,
+`settings_page.dart`, `datamanager_page.dart`, `lib/core/global_data.dart` (solo constantes),
+`lib/core/materials/material_costs.dart`, `lib/models/materials/material_baseline.dart`,
+`material_step.dart`, `lib/routes/*`, `test/game_file_groups_test.dart`,
+`test/material_costs_test.dart`. Los cambios de formato sin lógica se aceptan como parte del
+lote; no se reformatea nada más.
+
+Hallazgos A-048…A-063 abiertos en §4. Ningún archivo del lote se stagea hasta corregir y
+re-auditar; la QA física de Firefox/Android sigue pendiente (§2.6).
+
 ---
 
 ## 4. Hallazgos
@@ -422,6 +508,28 @@ OK el 2026-12-03** para A-041…A-047; commit delegado.
 | A-045 | Media | `lib/routes/entities_route.dart`, `lib/routes/items_route.dart`, `lib/components/entities/entity_tile.dart`, `lib/components/items/game_item_tile.dart`, `lib/components/stored_image.dart` | **QA Android**: Entities/Items descargan imágenes en orden FIFO, no por scroll; al scrollear lejos hay que esperar las imágenes anteriores. No usan `ImageFetchScopeHost`, token por tile, `ImageFetchRegistry.registerTile/applyRange`, `holdDispatch` ni la física eager del grid de operadores. Portar el approach de Operators (prioridad visible/cacheExtent, cancelación de pendientes fuera de viewport) sin duplicar la lógica; extraer lo reutilizable. | PASS |
 | A-046 | Baja | `lib/routes/entities_route.dart`, `lib/routes/items_route.dart` | **QA Android**: Entities sigue algo lento con muchos tiles; reducir `cacheExtent` de forma controlada (constante con nombre) para bajar descargas/fades concurrentes fuera del viewport, aceptando recargar al volver a scrollear. Medir antes/después; no aplicar a Operators sin decisión. | PASS |
 | A-047 | Media | `lib/providers/image_fetch_registry.dart` (~L95-123), `lib/providers/image_fetch_registry.dart` (`ImageFetchScopeHost` ~L146-177) | **Riesgo del approach A-045**: `ImageFetchScopeHost` solo hace `pushRoute` en `initState` y `popRoute` en `dispose`. Las ramas del `StatefulShellRoute` viven en `IndexedStack`; al cambiar de pestaña la rama vieja sigue montada y la nueva no vuelve a empujar su token, así que `ImageFetchRegistry.currentRoute` puede quedar obsoleto y la grid visible no promueve sus imágenes (todo `prefetch`/FIFO). `pushRoute` tampoco avisa a los scope listeners al reactivarse una rama. Usar `TickerMode`/estado activo del host (go_router desactiva tickers de ramas inactivas) para push/pop y notificar; cubrir volver de Operators/Items a Entities. | PASS |
+| A-048 | **Alta** | `lib/data/game_data_source_io.dart` (~L197-232) | Si el `Timer` de inactividad completa el `Completer` mientras `Flowder.download` aún está resolviendo cabeceras, al volver el `core` se ejecuta `if (completer.isCompleted) continue;` sin cancelar ese `DownloaderCore` y sin fijar `firstError`: el core sigue escribiendo el target (race con el siguiente intento/borrado) y `downloadFiles` puede retornar sin lanzar aunque el archivo no quedó. | PASS — el timer fija `firstError`; al volver el core se cancela/espera, se descarta el parcial y se completa con error de timeout/cancelación. Sin test inyectable (Flowder estático); verificado por revisión y suite. |
+| A-049 | Media | `lib/providers/server_provider.dart` (~L272-281) | `forceDownloadFiles` borra y descarga sin pasar por `_extraDownloads`/`_downloadInFlight`/`_settleServerTransitions`. Un Retry de Stories mientras el provider automático (o `ensureExtraFiles`) está en vuelo puede abrir dos escritores sobre el mismo guion; el segundo borrado/descarga también puede coincidir con una descarga completa. | PASS — `_forceDownloads` por archivo + generación; espera extras/transiciones, registra el futuro antes del primer await y `_ensureExtraFile` lo comparte. Sin test directo por depender de `GameDataSource`; revisado. |
+| A-050 | Media | `lib/models/account/account_operator.dart` (~L92-96), `lib/core/account/account_parser.dart` (~L170-193), `lib/providers/account/account_selectors.dart` (~L14-25), `lib/components/operator_info_page/operator_skill.dart` (~L31-42) | `AccountOperatorSkill.unlock` se parsea y persiste pero nunca se usa: una skill bloqueada (`unlock=false`) aporta `mainSkillLvl`/mastery al baseline, al mínimo del slider y al banner como si estuviera disponible. En una cuenta real una skill aún no desbloqueada puede quedar con coste 0 y nivel alto. | PASS — `skillLevels`, baseline y `accountSkillLevelIndex` ignoran skills bloqueadas; `_initialSkillLevel` usa la primera desbloqueada; tests de parser/slider/banner. |
+| A-051 | Media | `lib/pages/account/account_roster_page.dart` (~L222-226), `lib/routes/operators_route.dart` (~L372-376) | El roster de cuenta duplica el `childAspectRatio` del grid de operadores con valores distintos: portrait `0.46` vs `0.54`, splash `0.62` vs `0.75`, avatar `0.84` vs `1.0`. Viola §2.1 y deforma/recorta las `OperatorContainer` en la vista de cuenta; debe existir una única fuente en `core/operator_grid.dart`. | PASS — `operatorTileAspectRatio` compartido (0.54/1.0/3:4) y usado por ambos grids; test. |
+| A-052 | Media | `lib/core/global_data.dart` (~L120-135) | `kSagapiAssetsBase` repite la URL base que ya está incrustada en `kSubProfessionIconRepo`, `kSkinBrandLogoRepo`, `kEnemyImgRepo` y `kItemIconRepo`; además el comentario dice que `avg/*` aún no está publicado, cuando las URLs de `sagapi-assets` están verificadas y la capa visual está activa. | PASS — todas las repos se componen de `kSagapiAssetsBase` con URLs idénticas; comentario obsoleto eliminado; test de composición. |
+| A-053 | Media | `lib/pages/account/account_roster_page.dart` (~L97-102), `lib/pages/account/account_inventory_page.dart` (~L73-78), `lib/pages/account/account_operator_info_route.dart` (~L72-79) | El Retry de las páginas de cuenta solo invalida su provider. Si el fallo vino de gamedata ausente/actualización rota, el future cacheado vuelve a fallar: mismo patrón ya corregido en A-017/A-035/A-042. El usuario no puede recuperar Desde la propia página. | PASS — `retryGamedata`/`GamedataRetryState` con flows operators/items, saga inmediato mientras dura y `invalidateWhenGamedataSettles` conservado. QA de widget en dispositivo pendiente. |
+| A-054 | Baja | `lib/core/materials/material_costs.dart` (~L195-266) | `progressSteps` sustituye `baseline` ausente por `fromElite/fromLevel` y aun así marca como completado el tramo inicial cuando `fromLevel > 1`. Hoy el llamador usa `fromLevel: 1` (no se ve), pero el contrato del nuevo parámetro es incorrecto para cualquier baseline nulo o con élite inferior a `fromElite`. | PASS — `hasBaseline` exige baseline comparable; sin baseline los pasos son normales (`completed=false`); tests con `fromLevel: 35` y élite anterior. |
+| A-055 | Baja | `lib/pages/stories/story_reader_page.dart` (~L436-459) | El aviso «Resume at line N» usa `widget.currentLine`, que cambia con cada scroll: al pasar de la línea 0 a la 1 inserta/retira una card al inicio de la lista y el texto pasa a mostrar la línea actual, no la guardada. Provoca salto de offset y pierde el sentido de reanudar. | PASS — `_resumeLine` se captura al abrir y la card/Go lo usan; Start over lo limpia. QA visual pendiente. |
+| A-056 | Baja | `lib/components/operator_info_page/opinfo_archive_header.dart` (~L250-360) | En modo cuenta, los `ActionChip` de profesión/subprofesión/posición/tags hacen `Navigator.pop(FilterTag(...))`; el roster de cuenta no consume ese `FilterTag`, así que el chip cierra la ficha y no filtra nada. Acción muerta y salida inesperada. | PASS — cabecera `ConsumerStatefulWidget`; en modo cuenta los chips tienen `onPressed: null`; el modo normal conserva el FilterTag. QA de widget pendiente. |
+| A-057 | Baja | `lib/components/account/account_sidebar.dart` (~L87-89) | `_openRoute` hace `GoRouter.push` sin cerrar el `Drawer`; al volver de My Operators/Inventory/Search el drawer sigue abierto encima de Home. | PASS — captura el router, cierra el drawer y navega. QA de ciclo de vida pendiente. |
+| A-058 | Baja | `lib/pages/settings/settings_page.dart` (~L56-70) | El `TextEditingController` del diálogo de URL se crea fuera de `showDialog` y se destruye justo al completarse el `Future`, mientras la ruta del diálogo aún puede estar animando su salida y reconstruyendo el `TextField`; riesgo de «used after being disposed». | PASS — `_AccountServerDialog` stateful posee y libera su controller. |
+| A-059 | Baja | `lib/components/operator_info_page/operator_talents.dart` (~L17-25, ~L60-72, ~L176-190) | El nuevo filtro admite talentos con candidatos sin `unlockCondition.phase` válido o sin `requiredPotentialRank`, pero el constructor sigue usando `int.parse`/casts directos. Un gamedata corrupto puede tumbar la ficha en vez de ocultar/completar el talento. | PASS — `talentCandidates`/`talentCandidateElite`/`talentCandidatePotential` tolerantes y `_hasRangeOverride`; test de candidatos nulos/string/fase y potencial inválidos. |
+| A-060 | Baja | `lib/providers/stories/story_catalog_provider.dart` (~L15), `lib/components/stories/story_asset_image.dart` (~L9-10) | Comentarios que incumplen §2.2: «Fase de red del catálogo…» es narración de fase, y el docstring de `StoryAssetImage` afirma que los assets AVG «aún pueden no existir» cuando ya están publicados y verificados. | PASS — narración eliminada y docstring corregido. |
+| A-061 | Baja | `lib/app.dart`, `lib/pages/stories/*`, `lib/pages/account/*`, `lib/components/account/account_sidebar.dart`, `lib/routes/info_route.dart` | Rutas nuevas duplicadas como literales (`/extra/stories`, `/account/operators`, `/account/inventory`, `/account/players`, `.../group/...`, `.../other?folder=`), contra §2.1. Los helpers `storyReaderRoute` ya existen, pero no cubren el resto. | PASS — `story_routes`/`account_routes` centralizan y codifican; app/páginas/sidebar/info los usan; test. Residual aceptado: `/home`, `/extra`, `/more` y `/operators` antiguas siguen literales. |
+| A-062 | Baja (residual P2) | `lib/components/items/game_item_tile.dart` (~L74-184) | El nuevo `_ItemIcon` reintroduce un `setState` post-frame por imagen (`onImageLoaded`) para ocultar el icono de reserva. A-043 ya había señalado el rebuild por imagen como sospechoso de jank; el fallback local es pequeño, pero conviene medirlo en la QA de Items/Inventory antes de aceptarlo. | ACEPTADO COMO RESIDUAL P2 — medir en la QA física de Items/Inventory; si aparece jank, pasar a actualización local (`ValueListenableBuilder`) o dejar el icono bajo la imagen. |
+| A-063 | Baja | `lib/components/stories/story_asset_image.dart` (~L51-95) | Offline sin caché, `cachedImageProvider` devuelve un `MemoryImage` transparente en vez de lanzar error; `StoryAssetImage` no incrementa ni usa su `fallback`, así que el fondo/sprite queda transparente en vez del fallback neutro. Además, si solo un candidato posterior está cacheado, no se prueba. | PASS — offline web devuelve fallback; IO busca desde `_index` el primer archivo de `CacheType.storyImage`, y si no hay ninguno devuelve fallback. Test offline sin caché; candidato cacheado queda para QA. |
+| A-064 | Baja (residual) | `modded_packages/flowder-0.2.0/lib/src/flowder.dart` (~L68-81) | El mod cierra el `sink` antes de `onError`, pero no cierra el `Dio` interno cuando `options.client == null`; en `onDone` solo lo cierra si el caller pasó cliente (condición invertida). Es un leak de conexión del paquete modded, no del orquestador. | ACEPTADO — dependencia upstream/modded; si se toca, cerrar el cliente propio en éxito y error, nunca el del caller. |
+| A-065 | Baja | `lib/core/account/account_supported_servers.dart`, `lib/components/account/account_sidebar.dart`, `lib/pages/account/account_player_search_page.dart` | `kAccountSupportedServers` existe pero no se usa: ambos desplegables repiten `AccountServer.values`. Es una fuente de verdad muerta y el día que se excluya/ordene otro servidor solo cambiaría un sitio. | PASS — lista explícita EN/JP/KR usada por ambos desplegables; test de orden/contenido. |
+| A-066 | Baja | `lib/routes/home_route.dart` (~L48-130, `home_main_widget.dart` ~L18-25) | `resetTime` se calcula una sola vez (y al cambiar de servidor) pero el reloj sigue corriendo: si la app queda abierta más de un reset, `getTimeUntilReset` solo suma un día y el contador/local reset quedan obsoletos o negativos. La refactorización a `serverResetTime` no actualizó el valor periódicamente. | PASS — `resetTime` se recalcula en cada tick de `_getServerTime` junto con `serverCurrentDatetime`; listener sin setState duplicado; test de avance de día. |
+| A-067 | Baja | `lib/core/account/account_routes.dart`, `lib/components/operator_info_page/operator_container.dart`, `lib/pages/account/account_roster_page.dart`, `lib/components/operator_info_page/opinfo_archive_header.dart` | **Re-auditoría**: `accountOperatorRoute` se creó pero no se usaba (el roster concatenaba prefijo + id) y el comentario «El chip vive en un StatefulWidget sin ref» quedó obsoleto al convertir la cabecera en `ConsumerStatefulWidget`. Código/comentario muerto que incumple §2.3/§2.2. | PASS — `OperatorContainer.detailRouteBuilder` usa `accountOperatorRoute`; comentario obsoleto eliminado. |
+| A-068 | Media | `lib/components/operator_info_page/opinfo_archive_header.dart` | **QA física profile 0.7 (imagen 1)**: en modo cuenta los chips de profesión/subprofesión/posición/tags se pintan con `ActionChip(onPressed: null)`. El estilo disabled deja los dos primeros prácticamente ilegibles y el resto con aspecto de botón apagado; el usuario pide que se vean como etiquetas legibles. | PASS — helper `_filterChip`: `Chip` no interactivo en modo cuenta (mismos label/avatar/side/colores) y `ActionChip` con `FilterTag` en modo normal. Analyze y test 303/303 verdes. |
+| A-069 | Media (externo) | `sagapi-assets` (`assets/items`), `lib/core/global_data.dart`, `lib/models/items/game_item.dart` | **QA física profile 0.7 (imágenes 2–5)**: `item_table.json` EN declaraba 1339 `iconId` únicos y `sagapi-assets/assets/items` solo tenía 1041 PNG: faltaban 335. No era un fallo del parser: `GameItem.fromJson` leía bien `iconId` y el 404 disparaba el fallback de categoría. 267 tenían asset real; los otros 68 son medallas/relics/skins/evento sin icono jugable y deben conservar el fallback. | PASS — el agente de `sagapi-assets` regeneró la rama `assets` con el pipeline oficial: `assets/items` tiene ahora 1460 PNG y los 14 ejemplos devuelven 200 (incluidos `MTL_SL_YHT`, `MTL_SL_DJ4`, `voucher_recruitR6_pick7201`, `main16_*`). Quedan exactamente los 68 sin icono real. La app sigue usando solo `sagapi-assets`; no hay mirror. |
 
 ### Criterios de aceptación del lote A-015…A-025
 
@@ -516,6 +624,40 @@ OK el 2026-12-03** para A-041…A-047; commit delegado.
 - Residual aceptado (A-036): `OperatorNewsStore.read` asume que la caja ya abierta es legible;
   un fallo de lectura de Hive no está capturado en el provider de NEW. El fallo de apertura
   (el caso que impedía arrancar) sí está cubierto. No se ha observado en QA.
+- v0.7 — `StoryGroupCard` pide el guion completo de la primera parte de cada grupo para
+  extraer la portada y `storyRawProvider` cachea el texto entero por familia. En catálogos
+  grandes puede sumar descargas/memoria; medir en la QA de Stories y, si molesta, extraer la
+  portada de una cabecera/caché aparte.
+- v0.7 — Account roster/inventory usan `ImageFetchScopeHost` pero no `ImageFetchGridView`
+  (prioridad por rango visible/cancelación de fuera de viewport de A-045). Funcionan; valorar
+  portarlo si la QA de cuentas con muchos operadores nota jank.
+- v0.7 — `AccountStore.readSnapshot` lanza un `unawaited(box.delete(snapshotKey))` al caducar
+  la caché; un fallo de Hive en ese borrado quedaría como error async no controlado. No se ha
+  observado; si se toca Hive, envolverlo en try/catch.
+- v0.7 — `ensureAccountLoaded` programa un post-frame con `ref` sin comprobar que el widget
+  siga montado; una navegación muy rápida antes del frame podría usar un `WidgetRef` muerto.
+  Es una ventana estrecha; QA de deep links de cuenta.
+- v0.7 — `normalizeAccountBaseUrl` acepta query/fragment (`https://host?x=1`) y los concatena
+  a `/api/...`; el formulario de Ajustes no lo valida. Un host autoconsultado con query es un
+  caso raro; documentado como residual de robustez.
+- v0.7 — `parseAccountSnapshot`/`parseAccountPlayerList` devuelven vacío si el JSON supera
+  20 MB, sin error de UI; una cuenta real no debería llegar ahí. Revisar si se sube el límite.
+- v0.7 — `AccountInventory.availableExp` mapea 5001 (`EXP` de cuenta) a inventario de EXP;
+  `MaterialCostList` ya pasa `expAvailable` real desde `item_table.expItems`, pero el fallback
+  por defecto de `missingMaterialBag` no sirve para calcular niveles de operador.
+- v0.7 — Los guiones descargados a caché no se invalidan al cambiar la versión de gamedata
+  (las historias suelen ser inmutables; `forceDownloadFiles` solo se usa al fallar el parseo).
+  Residual aceptado hasta que haya una actualización de historia que lo requiera.
+- v0.7 — `AccountSidebar._openUrl` no captura errores de `launchUrl`; el botón externo podría
+  producir un error async si no hay handler. El resto de acciones del sidebar sí capturan.
+- v0.7 — `AccountPlayerSearchPage` no bloquea `onSubmitted` mientras `_searching`; dos envíos
+  rápidos pueden dejar que una respuesta vieja pise a la nueva. La UI deshabilita el botón,
+  pero no el teclado.
+- v0.7 — `StoryGroupCard` mantiene un `AnimationController.repeat` por card visible. La
+  pestaña Extra pausa por `TickerMode`; aquí conviene confirmar en QA que no anima detrás del
+  lector ni consume CPU al scrollear una lista larga.
+- v0.7 — `Flowder` modded (A-064): leak de cliente en error; se acepta como residual de la
+  dependencia. No se cambia en este lote.
 
 ---
 
@@ -590,3 +732,43 @@ solo entonces `git add`.
   Analyze **0 issues**, test **155/155**, web/APK rebuild OK e instalados en el S22. Pendiente
   QA física del usuario (Retry con saga, scroll con prioridad, cambio de pestañas) y
   re-stage final.
+- **2026-12-05 (Stories, cuenta ArkPRTS y TW)**: implementados catálogo curado + extras,
+  lector vertical/horizontal con log/progreso, integración de registros de operador, login
+  ArkPRTS EN/JP/KR, sidebar de cuenta, roster/inventario/búsqueda, ficha de cuenta con
+  baseline y comparación de materiales, y servidor TW con hora UTC+8. Analyze **0 issues**,
+  test **260/260**, builds web/APK OK. Assets AVG publicados en `sagapi-assets`: URLs
+  verificadas y capa visual activa por defecto (`char_...`, `avg_...$1`, fondos y CG);
+  `STORY_VISUALS=false` sigue disponible. Pendiente: QA física de GT-1 en Firefox/Android
+  y QA con una cuenta real (login, refresh, 403, CORS web).
+- **2026-12-07 (auditoría retroactiva 0.7)**: auditoría del working tree `0.7.0+4`
+  (44 modificados + 82 Dart nuevos + 8 assets). Analyze **0 issues**, test **288/288**,
+  web/APK OK (81,4 MB). Se abren A-048…A-064: carrera del core tras idle timeout,
+  `forceDownloadFiles` sin serialización, skills bloqueadas en baseline, aspect ratios
+  divergentes del roster, URL base AVG duplicada, Retry de cuenta sin recuperación de
+  gamedata, baseline nulo en `progressSteps`, card de reanudación, chips de cuenta,
+  drawer, controller del diálogo de URL, talentos malformados y comentarios/rutas.
+  Lote delegado a un implementador; pendiente re-auditar, rebuild y QA física.
+- **2026-12-07 (cierre 0.7)**: el implementador corrigió A-048…A-067 (incluida la
+  re-auditoría A-067: `accountOperatorRoute` usado vía `detailRouteBuilder` y comentario
+  obsoleto eliminado). Verificación final: `flutter analyze --no-pub` **0 issues** (7,2 s),
+  `flutter test` **303/303**, `flutter build web --release` OK (89,0 s) y `flutter build
+  apk --release` OK (81,4 MB). Residuales aceptados: A-062 (setState de `_ItemIcon` a
+  medir en QA), A-064 (cliente Dio de flowder modded) y las rutas antiguas `/home`,
+  `/extra`, `/more` y `/operators`. Todo el lote queda auditado y staged; la QA física de
+  Firefox/Android y la QA con cuenta real siguen pendientes antes del commit final.
+- **2026-12-07 (QA profile 0.7)**: el usuario probó el APK profile en el S901U1. La app
+  arranca y se ve fluida; abrió dos defectos: A-068 (chips disabled ilegibles en modo
+  cuenta) y A-069 (iconos de items nuevos con 404 real en `sagapi-assets`, no un fallo del
+  parser). A-068 corregido con `_filterChip` (`Chip` en cuenta, `ActionChip` normal);
+  A-069 queda **bloqueado externo**: el repo `sagapi-assets` debe regenerar/añadir 267 PNG
+  con su pipeline oficial (no se acepta mirror en runtime) y los 68 restantes son
+  medallas/relics/skins/evento sin icono. Analyze y test 303/303 verdes tras el arreglo de
+  chips. Perfil reconstruido e instalado en el S901U1 con `com.senzee.sagahelper.profile`;
+  analyze 0 y test 303/303 tras el arreglo.
+- **2026-12-07 (cierre A-069)**: el agente de `sagapi-assets` regeneró la rama `assets`
+  con el pipeline oficial. `assets/items` pasó de 1041 a **1460 PNG**; los 14 iconos
+  reportados y una muestra de iconos existentes devuelven 200 desde raw. `item_table` EN
+  declara 1339 iconIds; los **68** que siguen sin PNG son medallas/relics/skins/evento sin
+  icono jugable y conservan el fallback. No hay ningún mirror ni URL alternativa en
+  SagaHelper. Perfil reinstalado y relanzado sin `FATAL`/`E/flutter`; queda la comprobación
+  visual del usuario en Inventory y, después, commit y release.

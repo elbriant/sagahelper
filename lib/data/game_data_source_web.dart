@@ -32,7 +32,8 @@ class GameDataSource {
   String _key(String filepath) => '$serverLink/$filepath';
 
   Uri _uri(String filepath) {
-    final cleanPath = filepath.startsWith('/') ? filepath.substring(1) : filepath;
+    final cleanPath =
+        filepath.startsWith('/') ? filepath.substring(1) : filepath;
     return Uri.parse('$serverLink/$cleanPath');
   }
 
@@ -61,7 +62,7 @@ class GameDataSource {
 
   Future<String> _fetch(String filepath, {bool download = false}) {
     final cached = _cache[filepath];
-    if (cached != null) {
+    if (cached != null && (cached.isNotEmpty || !download)) {
       return Future<String>.value(cached);
     }
     final key = _key(filepath);
@@ -71,13 +72,22 @@ class GameDataSource {
     }
     final generation = _generation;
     late final Future<String> chained;
-    chained = _fetchAndCache(filepath, generation, download: download).whenComplete(() {
+    chained = _fetchAndCache(filepath, generation, download: download)
+        .whenComplete(() {
       if (identical(_inFlight[key], chained)) {
         _inFlight.remove(key);
       }
     });
     _inFlight[key] = chained;
     return chained;
+  }
+
+  Future<void> deleteFiles(List<String> relativePaths) async {
+    _generations[serverLink] = _generation + 1;
+    for (final String file in relativePaths) {
+      _cache.remove(file);
+      _inFlight.remove(_key(file));
+    }
   }
 
   Future<String> getFile(String filepath) {
@@ -94,10 +104,8 @@ class GameDataSource {
 
   Future<bool> existFiles(List<String> relativePaths) async {
     final cache = _cache;
-    for (var file in relativePaths) {
-      if (!cache.containsKey(file)) {
-        return false;
-      }
+    for (final String file in relativePaths) {
+      if (cache[file]?.isNotEmpty != true) return false;
     }
 
     return true;

@@ -9,8 +9,26 @@ import 'package:sagahelper/components/operator_info_page/operator_trait_card.dar
 import 'package:sagahelper/core/responsive.dart';
 import 'package:sagahelper/models/operator.dart';
 import 'package:sagahelper/models/operator_context.dart';
+import 'package:sagahelper/models/account/account_operator.dart';
+import 'package:sagahelper/providers/account/account_provider.dart';
 import 'package:sagahelper/providers/operator_context_provider.dart';
 import 'package:flutter/material.dart';
+
+int _initialSkillLevel(AccountOperatorProgress? progress) {
+  if (progress == null) return 0;
+  for (final AccountOperatorSkill skill in progress.skills) {
+    if (skill.unlock) {
+      return (skill.effectiveLevel - 1).clamp(0, 9).toInt();
+    }
+  }
+  return 0;
+}
+
+double _maxLevelOf(Operator operator, int elite) {
+  if (elite < 0 || elite >= operator.phases.length) return 1;
+  final Object? maxLevel = operator.phases[elite]['maxLevel'];
+  return maxLevel is num && maxLevel > 0 ? maxLevel.toDouble() : 1;
+}
 
 /// Combat tab section: title, content and divider flag, with a height weight
 /// used to balance sections across columns on wide windows.
@@ -31,9 +49,12 @@ class _CombatSection {
   final bool dividerAfter;
 }
 
-class OpinfoArchiveSkill extends StatelessWidget {
-  const OpinfoArchiveSkill(this.operator, {super.key});
+class OpinfoArchiveSkill extends ConsumerWidget {
+  const OpinfoArchiveSkill(this.operator, {super.key, this.leading});
   final Operator operator;
+
+  /// Bloque opcional a ancho completo antes de las secciones de combate.
+  final Widget? leading;
 
   List<_CombatSection> _sections() => [
         _CombatSection('Trait', TraitCard(operator: operator), 1),
@@ -87,9 +108,16 @@ class OpinfoArchiveSkill extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final elite = operator.phases.length - 1;
-    final maxLv = (operator.phases[elite]["maxLevel"] as int).toDouble();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(accountOperatorProgressProvider);
+    final bool accountMode = ref.watch(accountModeProvider);
+    final int elite = progress == null
+        ? (accountMode ? 0 : operator.phases.length - 1)
+        : progress.elite.clamp(0, operator.phases.length - 1).toInt();
+    final double maxLv = _maxLevelOf(operator, elite);
+    final double initialLevel = progress == null
+        ? (accountMode ? 1 : maxLv)
+        : progress.level.clamp(1, maxLv.toInt()).toDouble();
 
     final sections = _sections();
     final double windowW = MediaQuery.sizeOf(context).width;
@@ -127,12 +155,24 @@ class OpinfoArchiveSkill extends StatelessWidget {
     return ProviderScope(
       overrides: [
         operatorContextProvider.overrideWithBuild(
-          (ref, notifier) => OperatorContext(level: maxLv, maxLevel: maxLv, elite: elite),
+          (ref, notifier) => OperatorContext(
+            level: initialLevel,
+            maxLevel: maxLv,
+            elite: elite,
+            potential: progress?.potential ?? 0,
+            skillLevel: _initialSkillLevel(progress),
+          ),
         ),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2.0, horizontal: 16.0),
-        child: body,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (leading != null) leading!,
+            body,
+          ],
+        ),
       ),
     );
   }

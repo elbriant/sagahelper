@@ -24,17 +24,23 @@ void main() {
       GameFile.enemyHandbook.path,
       GameFile.itemTable.path,
     };
-    final Set<String> onDemand = <String>{GameFile.enemyStats.path};
+    final Set<String> onDemand = <String>{
+      GameFile.enemyStats.path,
+      GameFile.storyReview.path,
+      GameFile.storyTable.path,
+      GameFile.favorTable.path,
+    };
 
     test('the core set is exactly the shipped gamedata', () {
       expect(GameFile.kCoreFiles.toSet(), core);
     });
 
-    test('the extra set is exactly the on-demand files in the full download', () {
+    test('the extra set is exactly the on-demand files in the full download',
+        () {
       expect(GameFile.kExtraFiles.toSet(), extras);
     });
 
-    test('the stats file is the only on-demand-only file', () {
+    test('the on-demand-only set is exact', () {
       expect(GameFile.kOnDemandOnlyFiles.toSet(), onDemand);
     });
 
@@ -43,9 +49,8 @@ void main() {
     });
 
     test('the groups partition every declared path', () {
-      final Set<String> allPaths = GameFile.values
-          .map((GameFile file) => file.path)
-          .toSet();
+      final Set<String> allPaths =
+          GameFile.values.map((GameFile file) => file.path).toSet();
       expect(core.union(extras).union(onDemand), allPaths);
       expect(core.intersection(extras), isEmpty);
       expect(core.intersection(onDemand), isEmpty);

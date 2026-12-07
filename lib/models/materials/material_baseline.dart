@@ -1,12 +1,27 @@
 /// Estado de partida de un cálculo de materiales.
 ///
-/// En v1 solo se usa para el nivel y la promoción: las skills y los módulos
-/// parten de su mínimo (nivel 1 y etapa 0).
+/// [elite]/[level] cubren la progresión de nivel; [skillLevels] y
+/// [moduleStages] permiten que skills y módulos usen el mismo origen de cuenta.
 class MaterialBaseline {
-  const MaterialBaseline({required this.elite, required this.level});
+  const MaterialBaseline({
+    required this.elite,
+    required this.level,
+    this.skillLevels = const <String, int>{},
+    this.moduleStages = const <String, int>{},
+  });
 
   final int elite;
   final int level;
+
+  /// skillId → nivel efectivo (1..10).
+  final Map<String, int> skillLevels;
+
+  /// moduleId → etapa comprada (0..3).
+  final Map<String, int> moduleStages;
+
+  int skillLevelOf(String skillId) => skillLevels[skillId] ?? 1;
+
+  int moduleStageOf(String moduleId) => moduleStages[moduleId] ?? 0;
 }
 
 /// Acota el estado de partida al objetivo actual: nunca por delante de la
@@ -26,7 +41,6 @@ MaterialBaseline clampedBaseline({
           ? targetLevel
           : maxLevelOf(startElite))
       : maxLevelOf(startElite);
-  final int startLevel =
-      (baseline?.level ?? 1).clamp(1, startMaxLevel).toInt();
+  final int startLevel = (baseline?.level ?? 1).clamp(1, startMaxLevel).toInt();
   return MaterialBaseline(elite: startElite, level: startLevel);
 }

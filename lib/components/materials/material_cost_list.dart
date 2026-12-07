@@ -4,10 +4,13 @@ import 'package:sagahelper/components/materials/material_chip.dart';
 import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/core/global_data.dart';
 import 'package:sagahelper/core/materials/exp_cards.dart';
+import 'package:sagahelper/core/materials/material_shortfall.dart';
+import 'package:sagahelper/models/account/account_inventory.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/models/items/game_item.dart';
 import 'package:sagahelper/models/materials/material_bag.dart';
 import 'package:sagahelper/models/materials/material_step.dart';
+import 'package:sagahelper/providers/account/account_provider.dart';
 import 'package:sagahelper/providers/item_table_provider.dart';
 
 /// Lista de materiales de un cálculo: chips por material, LMD y EXP.
@@ -21,6 +24,8 @@ class MaterialCostList extends ConsumerStatefulWidget {
     this.title,
     required this.bag,
     this.steps,
+    this.defaultByStep = true,
+    this.accountMode = false,
   });
 
   /// Título de la sección (opcional).
@@ -31,23 +36,44 @@ class MaterialCostList extends ConsumerStatefulWidget {
   /// Desglose por fase; si es null no se muestra el conmutador.
   final List<MaterialStep>? steps;
 
+  /// Vista inicial del conmutador; la ficha de cuenta abre en resumen.
+  final bool defaultByStep;
+
+  /// Solo la ficha de cuenta compara contra el inventario real.
+  final bool accountMode;
+
   @override
   ConsumerState<MaterialCostList> createState() => _MaterialCostListState();
 }
 
 class _MaterialCostListState extends ConsumerState<MaterialCostList> {
-  /// Por defecto se abre en el desglose por fase.
-  bool _byStep = true;
+  late bool _byStep = widget.defaultByStep;
 
   @override
   Widget build(BuildContext context) {
     final AsyncValue<ItemTableData> table = ref.watch(itemTableProvider);
     final ItemTableData? data = table.asData?.value;
     final Map<String, GameItem> byId = <String, GameItem>{
-      for (final GameItem item in data?.items ?? const <GameItem>[]) item.id: item,
+      for (final GameItem item in data?.items ?? const <GameItem>[])
+        item.id: item,
     };
     final Map<String, int> expCards = data?.expCards ?? const <String, int>{};
     final List<MaterialStep>? steps = widget.steps;
+    final AccountInventory? inventory =
+        widget.accountMode ? ref.watch(accountInventoryProvider) : null;
+    int availableExp = 0;
+    if (inventory != null) {
+      for (final MapEntry<String, int> card in expCards.entries) {
+        availableExp += inventory.countOf(card.key) * card.value;
+      }
+    }
+    final MaterialBag missing = inventory == null
+        ? MaterialBag.empty
+        : missingMaterialBag(
+            widget.bag,
+            inventory,
+            expAvailable: availableExp,
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,17 +88,53 @@ class _MaterialCostListState extends ConsumerState<MaterialCostList> {
           ),
           const SizedBox(height: 10.0),
         ],
-        if (steps != null && steps.length > 1) ...[
-          SegmentedButton<bool>(
-            segments: const <ButtonSegment<bool>>[
-              ButtonSegment<bool>(value: false, label: Text('Summary')),
-              ButtonSegment<bool>(value: true, label: Text('By phase')),
+        if (inventory != null && !missing.isEmpty) ...[
+          const _SectionLabel(text: 'Missing from inventory'),
+          const SizedBox(height: 6.0),
+          Wrap(
+            spacing: 8.0,
+            runSpacing: 8.0,
+            children: <Widget>[
+              for (final MapEntry<String, int> item in missing.items.entries)
+                MaterialChip(
+                  count: item.value,
+                  itemId: item.key,
+                  item: byId[item.key],
+                ),
             ],
-            selected: <bool>{_byStep},
-            onSelectionChanged: (Set<bool> selection) {
-              setState(() => _byStep = selection.first);
-            },
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          ),
+          if (missing.lmd > 0)
+            _CurrencyRow(
+              label: 'LMD missing',
+              amount: missing.lmd,
+              iconId: 'GOLD',
+            ),
+          if (missing.exp > 0)
+            _CurrencyRow(
+              label: 'EXP missing',
+              amount: missing.exp,
+              iconId: 'sprite_exp_card_t1',
+            ),
+          const Divider(height: 20.0),
+        ],
+        if (steps != null && steps.length > 1) ...[
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<bool>(
+              segments: const <ButtonSegment<bool>>[
+                ButtonSegment<bool>(value: false, label: Text('Summary')),
+                ButtonSegment<bool>(value: true, label: Text('By phase')),
+              ],
+              selected: <bool>{_byStep},
+              onSelectionChanged: (Set<bool> selection) {
+                setState(() => _byStep = selection.first);
+              },
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              expandedInsets: EdgeInsets.zero,
+            ),
           ),
           const SizedBox(height: 12.0),
         ],
@@ -201,6 +263,7 @@ class _StepsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -210,41 +273,55 @@ class _StepsView extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8.0),
             child: Row(
               children: [
+                if (step.completed) ...[
+                  Icon(Icons.check_circle, size: 15.0, color: colors.primary),
+                  const SizedBox(width: 5.0),
+                ],
                 Expanded(
                   child: Text(
                     step.label,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: step.completed ? colors.outline : null,
+                    ),
                   ),
                 ),
-                if (step.bag.lmd > 0)
+                if (step.completed)
                   Text(
-                    '${step.bag.lmd} LMD',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    'Completed',
+                    style: TextStyle(fontSize: 11, color: colors.primary),
+                  )
+                else ...<Widget>[
+                  if (step.bag.lmd > 0)
+                    Text(
+                      '${step.bag.lmd} LMD',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                if (step.bag.exp > 0) ...[
-                  const SizedBox(width: 8.0),
-                  Text(
-                    '${step.bag.exp} EXP',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  if (step.bag.exp > 0) ...[
+                    const SizedBox(width: 8.0),
+                    Text(
+                      '${step.bag.exp} EXP',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ],
             ),
           ),
           const SizedBox(height: 4.0),
-          if (step.bag.isEmpty)
+          if (step.completed)
+            const SizedBox.shrink()
+          else if (step.bag.isEmpty)
             Text(
               'No materials',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.outline,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: colors.outline, fontSize: 12),
             )
           else ...[
             if (step.bag.items.isNotEmpty)
@@ -252,7 +329,8 @@ class _StepsView extends StatelessWidget {
                 spacing: 8.0,
                 runSpacing: 8.0,
                 children: [
-                  for (final MapEntry<String, int> material in step.bag.items.entries)
+                  for (final MapEntry<String, int> material
+                      in step.bag.items.entries)
                     MaterialChip(
                       count: material.value,
                       itemId: material.key,

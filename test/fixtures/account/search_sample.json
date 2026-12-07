@@ -1,0 +1,67 @@
+[
+  {
+    "nickName": "Scout",
+    "nickNumber": "1111",
+    "uid": "1001",
+    "level": 60,
+    "resume": "Hello",
+    "registerTs": 1580000000,
+    "lastOnlineTime": 1700000000,
+    "mainStageProgress": "main_05-01",
+    "charCnt": 80,
+    "skinCnt": 4,
+    "secretary": "char_103_angel",
+    "secretarySkinId": "char_103_angel#2",
+    "assistCharList": [
+      {
+        "charId": "char_103_angel",
+        "level": 20,
+        "evolvePhase": 2,
+        "potentialRank": 1,
+        "mainSkillLvl": 7,
+        "skills": [
+          {
+            "skillId": "skchr_angel_1",
+            "specializeLevel": 0,
+            "unlock": true
+          },
+          {
+            "skillId": "skchr_angel_3",
+            "specializeLevel": 2,
+            "unlock": true
+          }
+        ]
+      },
+      {
+        "charId": "char_002_amiya",
+        "level": 1,
+        "evolvePhase": 0,
+        "potentialRank": 0,
+        "mainSkillLvl": 10,
+        "skills": [
+          {
+            "skillId": "skchr_amiya_1",
+            "specializeLevel": 3,
+            "unlock": true
+          }
+        ]
+      },
+      {
+        "level": 1
+      }
+    ]
+  },
+  {
+    "nickName": "Rookie",
+    "nickNumber": "2222",
+    "uid": "1002",
+    "level": 1,
+    "resume": "",
+    "charCnt": 1,
+    "assistCharList": []
+  },
+  {
+    "uid": "bad",
+    "level": 3
+  }
+]

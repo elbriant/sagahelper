@@ -12,9 +12,11 @@ import 'package:sagahelper/components/stat_tile.dart';
 import 'package:sagahelper/components/styled_buttons.dart';
 import 'package:sagahelper/core/materials/material_costs.dart';
 import 'package:sagahelper/core/snack_bar_service.dart';
+import 'package:sagahelper/models/account/account_operator.dart';
 import 'package:sagahelper/models/materials/material_bag.dart';
 import 'package:sagahelper/models/materials/material_baseline.dart';
 import 'package:sagahelper/models/operator.dart';
+import 'package:sagahelper/providers/account/account_provider.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/operator_context_provider.dart';
 import 'package:sagahelper/providers/operator_material_provider.dart';
@@ -44,11 +46,15 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
   late double maxLevel;
   late Map<String, double> modAttributesBuffs;
   late int currentPot;
+  AccountOperatorProgress? _accountProgress;
 
   @override
   void initState() {
     super.initState();
-    trust = (widget.operator.favorKeyframes[1]["level"] as int).toDouble();
+    _accountProgress = ref.read(accountOperatorProgressProvider);
+    final int maxTrust = (widget.operator.favorKeyframes[1]["level"] as int);
+    trust = (_accountProgress?.trustPercent ?? maxTrust).toDouble();
+    maxTrustFlag = _accountProgress?.trustPercent == null;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 300), () {
@@ -69,8 +75,9 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
       if (widget.operator.potentials.indexOf(potDetail) > pot - 1) break;
 
       if (potDetail["type"] == 'BUFF') {
-        String name = switch ((potDetail["buff"]["attributes"]["attributeModifiers"] as List)
-            .first["attributeType"]) {
+        String name = switch (
+            (potDetail["buff"]["attributes"]["attributeModifiers"] as List)
+                .first["attributeType"]) {
           "COST" => "cost",
           "RESPAWN_TIME" => "respawnTime",
           "ATK" => "atk",
@@ -91,9 +98,11 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
           name,
           (value) =>
               value +
-              (potDetail["buff"]["attributes"]["attributeModifiers"] as List).first["value"],
+              (potDetail["buff"]["attributes"]["attributeModifiers"] as List)
+                  .first["value"],
           ifAbsent: () =>
-              (potDetail["buff"]["attributes"]["attributeModifiers"] as List).first["value"],
+              (potDetail["buff"]["attributes"]["attributeModifiers"] as List)
+                  .first["value"],
         );
       } else {
         continue;
@@ -115,7 +124,11 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
           val = lerpDouble(
             widget.operator.favorKeyframes[0]["data"][key],
             value,
-            min(trust, (widget.operator.favorKeyframes[1]["level"] as num).toDouble()) /
+            min(
+                  trust,
+                  (widget.operator.favorKeyframes[1]["level"] as num)
+                      .toDouble(),
+                ) /
                 (widget.operator.favorKeyframes[1]["level"] as num).toDouble(),
           )!;
         }
@@ -133,7 +146,9 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
       } else {
         if (value == false) return;
         if (!maxTrustFlag &&
-            trust < (widget.operator.favorKeyframes[1]["level"] as int).toDouble()) {
+            trust <
+                (widget.operator.favorKeyframes[1]["level"] as int)
+                    .toDouble()) {
           return;
         }
 
@@ -152,20 +167,25 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
 
   double getSingleTrustBonus(String stat) {
     if (maxTrustFlag) {
-      return (widget.operator.favorKeyframes[1]["data"][stat] as num).roundToDouble();
+      return (widget.operator.favorKeyframes[1]["data"][stat] as num)
+          .roundToDouble();
     }
 
     return lerpDouble(
       (widget.operator.favorKeyframes[0]["data"][stat] as num).toDouble(),
       (widget.operator.favorKeyframes[1]["data"][stat] as num).toDouble(),
-      min(trust, (widget.operator.favorKeyframes[1]["level"] as num).toDouble()) /
+      min(
+            trust,
+            (widget.operator.favorKeyframes[1]["level"] as num).toDouble(),
+          ) /
           (widget.operator.favorKeyframes[1]["level"] as num).toDouble(),
     )!
         .roundToDouble();
   }
 
   String getStat(String stat) {
-    List<dynamic> datakeyframe = widget.operator.phases[currentElite]['attributesKeyFrames'];
+    List<dynamic> datakeyframe =
+        widget.operator.phases[currentElite]['attributesKeyFrames'];
 
     if (stat == 'baseAttackTime' || stat == 'respawnTime') {
       var value = lerpDouble(
@@ -200,23 +220,30 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
         (currentLevel - 1.0) / (maxLevel - 1),
       )!;
       value += getSingleTrustBonus(stat);
-      if (potAttributesBuffs.containsKey(stat)) value += potAttributesBuffs[stat]!;
-      if (modAttributesBuffs.containsKey(stat)) value += modAttributesBuffs[stat]!;
+      if (potAttributesBuffs.containsKey(stat)) {
+        value += potAttributesBuffs[stat]!;
+      }
+      if (modAttributesBuffs.containsKey(stat)) {
+        value += modAttributesBuffs[stat]!;
+      }
       return value.round().toString();
     }
   }
 
   void setElite(int value) {
     if (currentElite == value) return;
+    if (_accountProgress != null && value < _accountProgress!.elite) return;
     // wont require setState as build depends on this so it will rebuild anyways
-    ref
-        .read(operatorContextProvider.notifier)
-        .setElite(value, (widget.operator.phases[value]["maxLevel"] as int).toDouble());
+    ref.read(operatorContextProvider.notifier).setElite(
+          value,
+          (widget.operator.phases[value]["maxLevel"] as int).toDouble(),
+        );
   }
 
   void setTrust(double value) {
+    final double minTrust = (_accountProgress?.trustPercent ?? 0).toDouble();
     setState(() {
-      trust = value;
+      trust = value < minTrust ? minTrust : value;
     });
   }
 
@@ -227,7 +254,10 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
   }
 
   void setPotential(int value) {
+    final int minPot = _accountProgress?.potential ?? 0;
+    if (value < minPot) return;
     final int pot = (currentPot == value + 1) ? currentPot - 1 : value + 1;
+    if (pot < minPot) return;
     potAttributesBuffs = calcPotBonuses(pot);
 
     // do not require setState as context.read().setPotential
@@ -246,9 +276,11 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
     }
 
     final Map<String, dynamic> goldConst =
-        ref.read(cacheProvider).cachedGamedataConst ?? const <String, dynamic>{};
-    final MaterialBaseline? baseline =
-        ref.read(operatorBaselineSourceProvider).baselineFor(widget.operator.id);
+        ref.read(cacheProvider).cachedGamedataConst ??
+            const <String, dynamic>{};
+    final MaterialBaseline? baseline = ref
+        .read(operatorBaselineSourceProvider)
+        .baselineFor(widget.operator.id);
 
     int maxLevelOf(int elite) {
       final Object? phase = phases[elite];
@@ -277,14 +309,18 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
     );
 
     final Object? lastPhase = phases.last;
-    final Object? lastMaxLevel = lastPhase is Map ? lastPhase['maxLevel'] : null;
+    final Object? lastMaxLevel =
+        lastPhase is Map ? lastPhase['maxLevel'] : null;
     final int fullLevel =
         lastMaxLevel is num && lastMaxLevel > 0 ? lastMaxLevel.toInt() : 1;
 
+    final bool accountMode = ref.read(accountModeProvider);
     showMaterialCostSheet(
       context: context,
       title: 'Level · E$targetElite Lv$toLevel',
       bag: bag,
+      defaultByStep: !accountMode,
+      accountMode: accountMode,
       // La vista por fase muestra la progresión completa (hasta el máximo del
       // operador); el resumen sigue siendo hasta la selección.
       steps: progressSteps(
@@ -295,6 +331,7 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
         fromLevel: 1,
         toElite: phases.length - 1,
         toLevel: fullLevel,
+        baseline: baseline,
       ),
     );
   }
@@ -307,13 +344,23 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
 
   @override
   Widget build(BuildContext context) {
+    final AccountOperatorProgress? accountProgress =
+        ref.watch(accountOperatorProgressProvider);
+    _accountProgress = accountProgress;
     currentElite = ref.watch(operatorContextProvider.select((p) => p.elite));
     if (!changingLevel) {
       currentLevel = ref.watch(operatorContextProvider.select((p) => p.level));
     }
     maxLevel = ref.watch(operatorContextProvider.select((p) => p.maxLevel));
-    modAttributesBuffs = ref.watch(operatorContextProvider.select((p) => p.modAttrBuffs));
+    modAttributesBuffs =
+        ref.watch(operatorContextProvider.select((p) => p.modAttrBuffs));
     currentPot = ref.watch(operatorContextProvider.select((p) => p.potential));
+    potAttributesBuffs = calcPotBonuses(currentPot);
+    final double minLevel =
+        accountProgress != null && currentElite == accountProgress.elite
+            ? accountProgress.level.toDouble()
+            : 1.0;
+    final double minTrust = (accountProgress?.trustPercent ?? 0).toDouble();
 
     return AnimatedSize(
       duration: const Duration(milliseconds: 250),
@@ -344,12 +391,21 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                     children: [
                       StatTile(stat: 'HP', value: getStat('maxHp')),
                       StatTile(stat: 'ATK', value: getStat('atk')),
-                      StatTile(stat: 'Redeploy', value: '${getStat('respawnTime')} sec'),
+                      StatTile(
+                        stat: 'Redeploy',
+                        value: '${getStat('respawnTime')} sec',
+                      ),
                       StatTile(stat: 'Block', value: getStat('blockCnt')),
                       StatTile(stat: 'DEF', value: getStat('def')),
-                      StatTile(stat: 'RES', value: '${getStat('magicResistance')}%'),
+                      StatTile(
+                        stat: 'RES',
+                        value: '${getStat('magicResistance')}%',
+                      ),
                       StatTile(stat: 'DP Cost', value: getStat('cost')),
-                      StatTile(stat: 'ASPD', value: '${getStat('baseAttackTime')} sec'),
+                      StatTile(
+                        stat: 'ASPD',
+                        value: '${getStat('baseAttackTime')} sec',
+                      ),
                     ],
                   ),
                   const SizedBox(height: 20.0),
@@ -359,12 +415,15 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           RangeTile(
-                            rangeId: widget.operator.phases[currentElite]["rangeId"],
+                            rangeId: widget.operator.phases[currentElite]
+                                ["rangeId"],
                           ),
                           Row(
                             children: [
                               LilButton(
                                 selected: currentElite == 0,
+                                deactivated: accountProgress != null &&
+                                    accountProgress.elite > 0,
                                 fun: () => setElite(0),
                                 icon: ImageIcon(
                                   const AssetImage('assets/elite/elite_0.png'),
@@ -374,18 +433,26 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                               if (widget.operator.phases.length > 1)
                                 LilButton(
                                   selected: currentElite == 1,
+                                  deactivated: accountProgress != null &&
+                                      accountProgress.elite > 1,
                                   fun: () => setElite(1),
                                   icon: ImageIcon(
-                                    const AssetImage('assets/elite/elite_1.png'),
+                                    const AssetImage(
+                                      'assets/elite/elite_1.png',
+                                    ),
                                     color: Colors.grey[200],
                                   ),
                                 ),
                               if (widget.operator.phases.length > 2)
                                 LilButton(
                                   selected: currentElite == 2,
+                                  deactivated: accountProgress != null &&
+                                      accountProgress.elite > 2,
                                   fun: () => setElite(2),
                                   icon: ImageIcon(
-                                    const AssetImage('assets/elite/elite_2.png'),
+                                    const AssetImage(
+                                      'assets/elite/elite_2.png',
+                                    ),
                                     color: Colors.grey[200],
                                   ),
                                 ),
@@ -398,6 +465,7 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                         child: PotentialsTile(
                           operator: widget.operator,
                           currentPot: currentPot,
+                          minPot: accountProgress?.potential ?? 0,
                           potSetter: setPotential,
                         ),
                       ),
@@ -412,10 +480,11 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                           children: [
                             !maxTrustFlag
                                 ? Slider(
-                                    value: trust,
+                                    value: trust.clamp(minTrust, 200),
                                     max: 200,
-                                    min: 0,
-                                    onChanged: (value) => setTrust(value.roundToDouble()),
+                                    min: minTrust,
+                                    onChanged: (value) =>
+                                        setTrust(value.roundToDouble()),
                                   )
                                 : null,
                             Wrap(
@@ -428,7 +497,9 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                       ),
                       LilButton(
                         icon: Text(
-                          maxTrustFlag ? 'MAX' : trust.toStringAsFixed(0).padLeft(3, '  '),
+                          maxTrustFlag
+                              ? 'MAX'
+                              : trust.toStringAsFixed(0).padLeft(3, '  '),
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         fun: toggleTrustFlag,
@@ -445,10 +516,12 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                       const Text('Lv: '),
                       Expanded(
                         child: Slider(
-                          value: currentLevel,
+                          value: currentLevel.clamp(minLevel, maxLevel),
                           max: maxLevel,
-                          min: 1.0,
-                          divisions: maxLevel.toInt(),
+                          min: minLevel,
+                          divisions: maxLevel > minLevel
+                              ? (maxLevel - minLevel).toInt()
+                              : null,
                           onChangeStart: (value) {
                             changingLevel = true;
                             setLevel(value.roundToDouble());
@@ -457,7 +530,8 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                           onChangeEnd: (value) {
                             changingLevel = false;
                             ref.read(operatorContextProvider.notifier).update(
-                                  (s) => s.copyWith(level: value.roundToDouble()),
+                                  (s) =>
+                                      s.copyWith(level: value.roundToDouble()),
                                 );
                           },
                         ),
@@ -467,7 +541,8 @@ class _OperatorStatsState extends ConsumerState<OperatorStats> {
                   ),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: MaterialCostButton(onPressed: _showProgressMaterials),
+                    child:
+                        MaterialCostButton(onPressed: _showProgressMaterials),
                   ),
                 ],
               ),

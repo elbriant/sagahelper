@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:hive_ce/hive.dart';
-import 'package:sagahelper/core/operator_grid.dart' show normalizeOperatorColumns;
+import 'package:sagahelper/core/account/account_url.dart';
+import 'package:sagahelper/core/operator_grid.dart'
+    show normalizeOperatorColumns;
 import 'package:sagahelper/core/themes.dart' show allCustomThemes, dynamicTheme;
 import 'package:sagahelper/models/config/persistent_settings.dart';
 import 'package:sagahelper/models/config/types.dart' show OperatorDisplayMode;
@@ -83,7 +85,10 @@ enum ConfigKeys {
 
   /// Ajustes del visor de entidades (JSON): tipos visibles, variantes,
   /// enemigos ocultos y columnas.
-  entityViewerSettings('entityViewerSettings');
+  entityViewerSettings('entityViewerSettings'),
+
+  /// URL del arkprtserver usado por la feature de cuenta.
+  accountBaseUrl('accountBaseUrl');
 
   final String key;
 
@@ -180,17 +185,25 @@ class ConfigManager {
       useTranslucentUi: _getBool(ConfigKeys.useTranslucentUi) ?? false,
       homeNotificationRequestAccepted:
           _getBool(ConfigKeys.homeNotificationRequestAccepted) ?? false,
-      opInfoMenuShowAdvanced: _getBool(ConfigKeys.opInfoMenuShowAdvanced) ?? false,
+      opInfoMenuShowAdvanced:
+          _getBool(ConfigKeys.opInfoMenuShowAdvanced) ?? false,
       checkGamedataUpdatesOnStart:
           _getBool(ConfigKeys.checkGamedataUpdatesOnStart) ?? true,
-      checkAppUpdatesOnStart: _getBool(ConfigKeys.checkAppUpdatesOnStart) ?? true,
+      checkAppUpdatesOnStart:
+          _getBool(ConfigKeys.checkAppUpdatesOnStart) ?? true,
       offlineMode: _getBool(ConfigKeys.offlineMode) ?? false,
       favoritePriority: _getBool(ConfigKeys.favoritePriority) ?? true,
       showFavoriteBadge: _getBool(ConfigKeys.showFavoriteBadge) ?? true,
-      useOperatorColorTheme: _getBool(ConfigKeys.useOperatorColorTheme) ?? false,
-      audioDownloadConfirmation: _getBool(ConfigKeys.audioDownloadConfirmation) ?? true,
+      useOperatorColorTheme:
+          _getBool(ConfigKeys.useOperatorColorTheme) ?? false,
+      audioDownloadConfirmation:
+          _getBool(ConfigKeys.audioDownloadConfirmation) ?? true,
       showNewOperatorBadge: _getBool(ConfigKeys.showNewOperatorBadge) ?? true,
-      entityViewerOptions: CatalogOptions.fromJsonString(_getString(ConfigKeys.entityViewerSettings)),
+      entityViewerOptions: CatalogOptions.fromJsonString(
+        _getString(ConfigKeys.entityViewerSettings),
+      ),
+      accountBaseUrl:
+          normalizeAccountBaseUrl(_getString(ConfigKeys.accountBaseUrl)),
     );
   }
 
@@ -258,7 +271,8 @@ class ConfigManager {
   /// Entrada del JSON ⇒ columna: sólo un `int` ≥ 0 vale (0 = Auto); el
   /// resto (string, double, bool, null, negativos… mano de usuarios y
   /// versiones viejas) ⇒ 0 = Auto, tolerado sin romper la carga.
-  static int _asColumns(Object? value) => value is int && value >= 0 ? value : 0;
+  static int _asColumns(Object? value) =>
+      value is int && value >= 0 ? value : 0;
 
   Future<void> saveSetting(ConfigKeys config, Object value) async {
     switch (value) {

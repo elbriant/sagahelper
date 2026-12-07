@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sagahelper/components/shimmer.dart';
 import 'package:sagahelper/components/shimmer_loading_mask.dart';
+import 'package:sagahelper/core/operators/operator_resolver.dart';
 import 'package:sagahelper/core/responsive.dart';
-import 'package:sagahelper/models/operator.dart';
 import 'package:sagahelper/models/server_state.dart';
 import 'package:sagahelper/pages/operator/skeleton.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
@@ -52,25 +52,6 @@ class _OperatorInfoRouteState extends ConsumerState<OperatorInfoRoute> {
       default:
         return 0;
     }
-  }
-
-  /// id exacto, si no nombre/alias case-insensitivo (op.names ya incluye
-  /// los alias de customNames).
-  Operator? _resolve(List<Operator> operators) {
-    for (final op in operators) {
-      if (op.id == widget.operatorId) {
-        return op;
-      }
-    }
-    final wanted = widget.operatorId.toLowerCase();
-    for (final op in operators) {
-      for (final name in op.names) {
-        if (name.toLowerCase() == wanted) {
-          return op;
-        }
-      }
-    }
-    return null;
   }
 
   void _redirectOperators() {
@@ -129,7 +110,7 @@ class _OperatorInfoRouteState extends ConsumerState<OperatorInfoRoute> {
         );
       },
       data: (operators) {
-        final op = _resolve(operators);
+        final op = resolveOperator(operators, widget.operatorId);
         if (op == null) {
           _redirectOperators();
           return const _OperatorLoadingShimmer(operatorId: '');
@@ -216,7 +197,9 @@ class _OperatorLoadingShimmer extends StatelessWidget {
         bottomNavigationBar: compact
             ? ShimmerLoadingMask(
                 child: Container(
-                  padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.paddingOf(context).bottom,
+                  ),
                   width: MediaQuery.sizeOf(context).width,
                   height: 128,
                   decoration: const BoxDecoration(
@@ -266,7 +249,8 @@ class _OperatorLoadingShimmer extends StatelessWidget {
         children: [
           Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: operatorInfoContentCap(context)),
+              constraints:
+                  BoxConstraints(maxWidth: operatorInfoContentCap(context)),
               child: ShimmerLoadingMask(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -326,7 +310,8 @@ class _OperatorLoadingShimmer extends StatelessWidget {
     if (MediaQuery.sizeOf(context).width < 1200) {
       return Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: operatorInfoContentCap(context)),
+          constraints:
+              BoxConstraints(maxWidth: operatorInfoContentCap(context)),
           child: ShimmerLoadingMask(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,7 +338,11 @@ class _OperatorLoadingShimmer extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _block(height: 180.0, width: double.infinity, radius: 8.0),
+                      _block(
+                        height: 180.0,
+                        width: double.infinity,
+                        radius: 8.0,
+                      ),
                     ],
                   ),
                 ),
@@ -362,7 +351,11 @@ class _OperatorLoadingShimmer extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _block(height: 180.0, width: double.infinity, radius: 8.0),
+                      _block(
+                        height: 180.0,
+                        width: double.infinity,
+                        radius: 8.0,
+                      ),
                     ],
                   ),
                 ),

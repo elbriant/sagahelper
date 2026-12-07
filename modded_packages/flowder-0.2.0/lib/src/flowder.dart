@@ -66,13 +66,18 @@ class Flowder {
           subscription.resume();
         },
         onDone: () async {
-          options.onDone.call();
           await sink.close();
           if (options.client != null) client.close();
+          options.onDone.call();
         },
         onError: (error) async {
-          options.onError.call(error);
           subscription!.pause();
+          try {
+            await sink.close();
+          } catch (_) {
+            // El archivo puede haberse borrado ya.
+          }
+          options.onError.call(error);
         },
       );
       return subscription!;

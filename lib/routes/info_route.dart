@@ -2,9 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:sagahelper/components/extra/extra_card.dart';
 import 'package:sagahelper/components/saga_empty.dart';
 import 'package:sagahelper/core/responsive.dart';
+import 'package:sagahelper/core/stories/story_routes.dart';
 
 /// Registro de las cards de Extra. Cada feature nueva añade una entrada aquí.
 const List<ExtraEntry> kExtraEntries = [
+  ExtraEntry(
+    title: 'Stories',
+    subtitle: 'Main story, events and operator records',
+    route: kStoriesRoute,
+    icon: Icons.menu_book_outlined,
+    fit: BoxFit.cover,
+    backgrounds: [
+      'assets/extra/stories/story_cg_amiya.jpg',
+      'assets/extra/stories/story_cg_lungmen.jpg',
+      'assets/extra/stories/story_cg_kaltsit.jpg',
+      'assets/extra/stories/story_cg_rhodes.jpg',
+    ],
+  ),
   ExtraEntry(
     title: 'Items',
     subtitle: 'Every item in the game',
@@ -47,7 +61,10 @@ class InfoPage extends StatelessWidget {
       extendBody: true,
       appBar: AppBar(
         title: const Text('Extra'),
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow.withValues(alpha: 0.2),
+        backgroundColor: Theme.of(context)
+            .colorScheme
+            .surfaceContainerLow
+            .withValues(alpha: 0.2),
         elevation: 0,
       ),
       body: SafeArea(
@@ -55,7 +72,8 @@ class InfoPage extends StatelessWidget {
             ? const SagaEmpty(message: 'Nothing here yet')
             : Center(
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: wide ? 1100 : double.infinity),
+                  constraints:
+                      BoxConstraints(maxWidth: wide ? 1100 : double.infinity),
                   child: GridView.builder(
                     padding: EdgeInsets.fromLTRB(
                       wide ? 24.0 : 12.0,

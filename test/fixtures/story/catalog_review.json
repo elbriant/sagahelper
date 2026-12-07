@@ -1,0 +1,164 @@
+{
+  "main_10": {
+    "id": "main_10",
+    "name": "Episode 10",
+    "entryType": "MAINLINE",
+    "actType": "NONE",
+    "startTime": 1700000000,
+    "infoUnlockDatas": [
+      {
+        "storyId": "main_10_1",
+        "storyTxt": "obt/main/level_main_10-01_beg",
+        "storyName": "Part B",
+        "storyCode": "10-1",
+        "avgTag": "Main",
+        "storySort": 2
+      },
+      {
+        "storyId": "main_10_1",
+        "storyTxt": "obt/main/level_main_10-01_duplicate",
+        "storyName": "Duplicate",
+        "storySort": 3
+      },
+      {
+        "storyId": "main_10_0",
+        "storyTxt": "obt/main/level_main_10-00_END.txt",
+        "storyName": "Part A",
+        "storySort": 1
+      },
+      {
+        "storyId": "main_10_2",
+        "storyTxt": "story/obt/main/level_main_10-02.txt",
+        "storySort": 3
+      },
+      {
+        "storyId": "main_10_missing_txt",
+        "storyName": "Missing path"
+      },
+      {
+        "storyId": "main_10_empty_txt",
+        "storyTxt": ""
+      }
+    ]
+  },
+  "main_2": {
+    "id": "main_2",
+    "name": "Episode 2",
+    "entryType": "NONE",
+    "actType": "MAIN_STORY",
+    "infoUnlockDatas": [
+      {
+        "storyId": "main_2_1",
+        "storyTxt": "OBT/MAIN/LEVEL_MAIN_02-01_BEG"
+      },
+      {
+        "storyId": "main_2_2",
+        "storyTxt": "obt/main/level_main_02-02",
+        "storyName": "A Head"
+      }
+    ]
+  },
+  "act_old": {
+    "id": "act_old",
+    "name": "Old Event",
+    "entryType": "ACTIVITY",
+    "actType": "NONE",
+    "startTime": 1600000000,
+    "infoUnlockDatas": [
+      {
+        "storyId": "act_old_1",
+        "storyTxt": "activities/act_old/stage_01",
+        "storyName": "Old Part",
+        "storyCode": "OF-1"
+      }
+    ]
+  },
+  "act_new": {
+    "id": "act_new",
+    "name": "New Event",
+    "entryType": "NONE",
+    "actType": "ACTIVITY_STORY",
+    "startTime": 1700000000,
+    "infoUnlockDatas": [
+      {
+        "storyId": "act_new_1",
+        "storyTxt": "activities/act_new/stage_01",
+        "storyName": "New Part"
+      }
+    ]
+  },
+  "mini_1": {
+    "id": "mini_1",
+    "name": "Mini One",
+    "entryType": "NONE",
+    "actType": "MINI_STORY",
+    "startTime": 1650000000,
+    "infoUnlockDatas": [
+      {
+        "storyId": "mini_1_1",
+        "storyTxt": "activities/act_mini/stage_01",
+        "storyName": "Mini Part"
+      }
+    ]
+  },
+  "mini_2": {
+    "id": "mini_2",
+    "name": "Mini Two",
+    "entryType": "MINI_ACTIVITY",
+    "actType": "NONE",
+    "startTime": 1500000000,
+    "infoUnlockDatas": [
+      {
+        "storyId": "mini_2_1",
+        "storyTxt": "activities/act_mini_old/stage_01",
+        "storyName": "Older Mini Part"
+      }
+    ]
+  },
+  "record_zulu": {
+    "id": "record_zulu",
+    "name": "Zulu Record",
+    "entryType": "NONE",
+    "actType": "NONE",
+    "infoUnlockDatas": [
+      {
+        "storyId": "record_zulu_1",
+        "storyTxt": "obt/record/char_200_zulu",
+        "storyName": "Zulu"
+      }
+    ]
+  },
+  "record_alpha": {
+    "id": "record_alpha",
+    "name": "alpha Record",
+    "entryType": "NONE",
+    "actType": "NONE",
+    "infoUnlockDatas": [
+      {
+        "storyId": "record_alpha_1",
+        "storyTxt": "obt/record/char_100_alpha",
+        "storyName": "Alpha"
+      }
+    ]
+  },
+  "empty_group": {
+    "id": "empty_group",
+    "name": "Empty Group",
+    "entryType": "ACTIVITY",
+    "actType": "ACTIVITY_STORY",
+    "startTime": 999,
+    "infoUnlockDatas": []
+  },
+  "only_missing_txt": {
+    "id": "only_missing_txt",
+    "name": "Only Missing Path",
+    "entryType": "ACTIVITY",
+    "actType": "ACTIVITY_STORY",
+    "infoUnlockDatas": [
+      {
+        "storyId": "only_missing_txt_1",
+        "storyName": "No path"
+      }
+    ]
+  }
+}

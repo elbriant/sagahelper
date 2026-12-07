@@ -15,20 +15,24 @@ import 'package:http/http.dart' as http;
 import 'package:sagahelper/providers/tasker_provider.dart';
 
 enum Server {
-  cn('cnVersion', 'cn', 'cn'),
-  en('enVersion', 'en', 'en'),
-  jp('jpVersion', 'jp', 'jp'),
-  kr('krVersion', 'kr', 'kr'),
-  tw('twVersion', 'tw', 'tw');
+  cn('cnVersion', 'cn', 'cn', 8),
+  en('enVersion', 'en', 'en', -7),
+  jp('jpVersion', 'jp', 'jp', 9),
+  kr('krVersion', 'kr', 'kr', 9),
+  tw('twVersion', 'tw', 'tw', 8);
 
   const Server(
     this.key,
     this.repoString,
     this.folderLabel,
+    this.utcOffsetHours,
   );
   final String key;
   final String repoString;
   final String folderLabel;
+
+  /// Diferencia fija con UTC usada por Home. No modela DST de EN.
+  final int utcOffsetHours;
   String get serverString => folderLabel.toUpperCase();
 
   int toJson() => index;
@@ -103,7 +107,16 @@ enum GameFile {
   /// per-enemy stats (HP, ATK, DEF…) used by the entities viewer
   ///
   /// Extra: downloaded on demand when an enemy detail is opened.
-  enemyStats('/levels/enemydata/enemy_database.json');
+  enemyStats('/levels/enemydata/enemy_database.json'),
+
+  /// story catalog (groups, names, story paths) for the Stories viewer
+  storyReview('/excel/story_review_table.json'),
+
+  /// every script known to the game; the non-curated ones feed the extra catalog
+  storyTable('/excel/story_table.json'),
+
+  /// trust thresholds used to translate account favor points
+  favorTable('/excel/favor_table.json');
 
   final String path;
   const GameFile(this.path);
@@ -138,14 +151,24 @@ enum GameFile {
 
   /// Archivos que SOLO se descargan on-demand: son demasiado grandes para
   /// meterlos en la descarga completa (la web re-descarga el gamedata en cada
-  /// recarga y no debe arrastrar 11 MB de stats que quizá nadie abra).
-  static List<String> get kOnDemandOnlyFiles => [enemyStats.path];
+  /// recarga y no debe arrastrar 11 MB de stats que quizá nadie abra, ni los
+  /// índices de historias que solo necesita el lector).
+  static List<String> get kOnDemandOnlyFiles => [
+        enemyStats.path,
+        storyReview.path,
+        storyTable.path,
+        favorTable.path,
+      ];
 
   /// Files that make the gamedata usable by the main features. The extras are
   /// NOT here on purpose: `existFiles` decides whether an install is outdated,
   /// and adding the extras would force a full re-download on every user.
   static List<String> get kCoreFiles => values
-      .where((e) => !kExtraFiles.contains(e.path) && !kOnDemandOnlyFiles.contains(e.path))
+      .where(
+        (e) =>
+            !kExtraFiles.contains(e.path) &&
+            !kOnDemandOnlyFiles.contains(e.path),
+      )
       .map((e) => e.path)
       .toList();
 
@@ -156,17 +179,20 @@ enum GameFile {
       .toSet();
 }
 
-final serverProvider = NotifierProvider.family<ServerNotifier, ServerState, Server>(
+final serverProvider =
+    NotifierProvider.family<ServerNotifier, ServerState, Server>(
   ServerNotifier.new,
 );
 
 final currentServerNotifierProvider = Provider<ServerNotifier>((ref) {
-  final currentServer = ref.watch(configProvider.select((p) => p.currentServer));
+  final currentServer =
+      ref.watch(configProvider.select((p) => p.currentServer));
   return ref.watch(serverProvider(currentServer).notifier);
 });
 
 final currentServerStateProvider = Provider<ServerState>((ref) {
-  final currentServer = ref.watch(configProvider.select((p) => p.currentServer));
+  final currentServer =
+      ref.watch(configProvider.select((p) => p.currentServer));
   return ref.watch(serverProvider(currentServer));
 });
 
@@ -184,6 +210,11 @@ class ServerNotifier extends Notifier<ServerState> {
   /// pantallas que piden el mismo archivo lo descarguen dos veces.
   final Map<String, Future<bool>> _extraDownloads = {};
 
+  /// Descargas forzadas en vuelo (retry de índices truncados), por archivo.
+  /// `_ensureExtraFile` comparte la operación para no abrir otro escritor.
+  final Map<String, Future<bool>> _forceDownloads = {};
+  int _forceDownloadGeneration = 0;
+
   /// Descarga completa en curso: los extras esperan a que termine y
   /// re-comprueban el archivo antes de abrir otro escritor sobre la ruta.
   Future<void>? _downloadInFlight;
@@ -197,7 +228,10 @@ class ServerNotifier extends Notifier<ServerState> {
     final prefs = ref.read(sharedPreferencesProvider);
     serverLocalPath = LocalDataManager.localpathServer(server);
     serverLink = gamedataRepo(server);
-    _source = GameDataSource(serverLink: serverLink, serverLocalPath: serverLocalPath);
+    _source = GameDataSource(
+      serverLink: serverLink,
+      serverLocalPath: serverLocalPath,
+    );
     final version = prefs.getString(server.key);
 
     return ServerState(
@@ -240,7 +274,55 @@ class ServerNotifier extends Notifier<ServerState> {
     return ready;
   }
 
+  /// Fuerza la descarga de archivos extra aunque ya existan (índices de
+  /// historias truncados por una descarga interrumpida).
+  Future<bool> forceDownloadFiles({required List<String> files}) async {
+    bool ready = true;
+    for (final String file in files) {
+      if (!await _forceDownloadFile(file)) ready = false;
+    }
+    return ready;
+  }
+
+  Future<bool> _forceDownloadFile(String file) {
+    final Future<bool>? inFlight = _forceDownloads[file];
+    if (inFlight != null) return inFlight;
+
+    late final Future<bool> shared;
+    shared = _runForceDownloadFile(file).whenComplete(() {
+      if (identical(_forceDownloads[file], shared)) {
+        _forceDownloads.remove(file);
+      }
+    });
+    _forceDownloads[file] = shared;
+    return shared;
+  }
+
+  Future<bool> _runForceDownloadFile(String file) async {
+    final int generation = _forceDownloadGeneration;
+    await _settleServerTransitions();
+    if (generation != _forceDownloadGeneration) return false;
+
+    final Future<bool>? extra = _extraDownloads[file];
+    if (extra != null) {
+      try {
+        await extra;
+      } catch (_) {
+        // El resultado real lo decide la descarga forzada.
+      }
+    }
+    await _settleServerTransitions();
+    if (generation != _forceDownloadGeneration) return false;
+
+    await _source.deleteFiles(<String>[file]);
+    if (generation != _forceDownloadGeneration) return false;
+    return _downloadExtraFile(file);
+  }
+
   Future<bool> _ensureExtraFile(String file) async {
+    final Future<bool>? forced = _forceDownloads[file];
+    if (forced != null) return forced;
+
     if (await _settleUntilStable(file)) return true;
 
     // La sonda de conexión resuelve en unos ms: sin esperarla, el primer
@@ -255,6 +337,9 @@ class ServerNotifier extends Notifier<ServerState> {
     // La sonda puede haber tardado: un borrado o una descarga completa pudo
     // empezar mientras tanto.
     if (await _settleUntilStable(file)) return true;
+
+    final Future<bool>? forcedNow = _forceDownloads[file];
+    if (forcedNow != null) return forcedNow;
 
     final Future<bool>? inFlight = _extraDownloads[file];
     if (inFlight != null) return inFlight;
@@ -311,9 +396,10 @@ class ServerNotifier extends Notifier<ServerState> {
   }
 
   Future<bool> _downloadExtraFile(String file) async {
-    final taskId = ref
-        .read(taskerProvider.notifier)
-        .addTask('Preparing ${_fileLabel(file)} download...', watchdog: kTaskWatchdogDownload);
+    final taskId = ref.read(taskerProvider.notifier).addTask(
+          'Preparing ${_fileLabel(file)} download...',
+          watchdog: kTaskWatchdogDownload,
+        );
 
     try {
       await _source.downloadFiles(
@@ -325,22 +411,32 @@ class ServerNotifier extends Notifier<ServerState> {
           ref
               .read(taskerProvider.notifier)
               .updateTask(taskId, 'Error with ${_fileLabel(f)}');
-          unawaited(ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 2));
+          unawaited(
+            ref
+                .read(taskerProvider.notifier)
+                .timedRemoveTask(taskId, seconds: 2),
+          );
         },
       );
 
       final bool complete = await existFiles([file]);
       ref.read(taskerProvider.notifier).updateTask(
             taskId,
-            complete ? 'Completed ${_fileLabel(file)} ≧◡≦' : 'Incomplete ${_fileLabel(file)}',
+            complete
+                ? 'Completed ${_fileLabel(file)} ≧◡≦'
+                : 'Incomplete ${_fileLabel(file)}',
           );
-      unawaited(ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 2));
+      unawaited(
+        ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 2),
+      );
       return complete;
     } catch (_) {
       ref
           .read(taskerProvider.notifier)
           .updateTask(taskId, 'Failed to download ${_fileLabel(file)}');
-      unawaited(ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 3));
+      unawaited(
+        ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 3),
+      );
       return false;
     }
   }
@@ -369,7 +465,8 @@ class ServerNotifier extends Notifier<ServerState> {
 
       for (var i = 0; i < responseSplitted.length; i++) {
         if (responseSplitted[i].startsWith('VersionControl:')) {
-          result = responseSplitted[i].replaceFirst('VersionControl:', '').trim();
+          result =
+              responseSplitted[i].replaceFirst('VersionControl:', '').trim();
         }
       }
 
@@ -383,7 +480,10 @@ class ServerNotifier extends Notifier<ServerState> {
     FreezeProbe.phase('rf:size');
     updateFolderSize();
 
-    if (state.state == DataState.fetching || state.state == DataState.downloading) return;
+    if (state.state == DataState.fetching ||
+        state.state == DataState.downloading) {
+      return;
+    }
 
     FreezeProbe.phase('rf:fetching');
     state = state.copyWith(state: DataState.fetching);
@@ -457,7 +557,9 @@ class ServerNotifier extends Notifier<ServerState> {
       FreezeProbe.phase('vf:size-done');
 
       if (taskId != null) {
-        ref.read(taskerProvider.notifier).updateTask(taskId, 'Completed download ≧◡≦');
+        ref
+            .read(taskerProvider.notifier)
+            .updateTask(taskId, 'Completed download ≧◡≦');
         Future.delayed(const Duration(seconds: 2)).then((_) {
           ref.read(taskerProvider.notifier).removeTask(taskId);
         });
@@ -508,7 +610,10 @@ class ServerNotifier extends Notifier<ServerState> {
     if (state.state == DataState.downloading) return;
     if (!ref.read(effectiveIsConnectedProvider)) {
       state = state.copyWith(state: DataState.error);
-      SnackBarService.showSnackBar('No internet connection', type: SnackBarType.failure);
+      SnackBarService.showSnackBar(
+        'No internet connection',
+        type: SnackBarType.failure,
+      );
       return;
     }
 
@@ -531,7 +636,9 @@ class ServerNotifier extends Notifier<ServerState> {
         state: DataState.downloading,
       );
 
-      ref.read(taskerProvider.notifier).updateTask(taskId, 'Starting download...');
+      ref
+          .read(taskerProvider.notifier)
+          .updateTask(taskId, 'Starting download...');
 
       // Dentro del try: un fallo de red acaba en NetException y el catch lo
       // convierte en DataState.error.
@@ -552,7 +659,9 @@ class ServerNotifier extends Notifier<ServerState> {
           FreezeProbe.phase('dl:done:${_fileLabel(file)}');
         },
         onFileError: (file, error) {
-          ref.read(taskerProvider.notifier).updateTask(taskId, 'Error with ${_fileLabel(file)}');
+          ref
+              .read(taskerProvider.notifier)
+              .updateTask(taskId, 'Error with ${_fileLabel(file)}');
           ref.read(taskerProvider.notifier).timedRemoveTask(taskId, seconds: 2);
           state = state.copyWith(state: DataState.error);
           // Mensaje corto: el detalle técnico (dio/socket) no aporta al usuario.
@@ -595,7 +704,9 @@ class ServerNotifier extends Notifier<ServerState> {
   }
 
   Future<void> _deleteServer() async {
+    _forceDownloadGeneration++;
     _extraDownloads.clear();
+    _forceDownloads.clear();
     await _source.deleteServer();
     await updateFolderSize();
     await setVersion(null);

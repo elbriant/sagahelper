@@ -368,12 +368,7 @@ class _OperatorListViewState extends ConsumerState<OperatorListView> {
           pref: columnsByMode[opDisplay] ?? 0,
         );
 
-        // Splash 3:4, también en compact (excepción deliberada a la paridad).
-        final double childAspectRatio = switch (opDisplay) {
-          OperatorDisplayMode.portrait => 0.54,
-          OperatorDisplayMode.avatar => 1.0,
-          OperatorDisplayMode.splash => 3 / 4,
-        };
+        final double childAspectRatio = operatorTileAspectRatio(opDisplay);
 
         // Geometría real: 4 px de padding por lado (spacing 0) y alto según el
         // aspect ratio del modo.

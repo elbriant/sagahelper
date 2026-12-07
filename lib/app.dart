@@ -8,13 +8,23 @@ import 'package:sagahelper/components/skeleton/chrome_state.dart';
 import 'package:sagahelper/components/skeleton/gamedata_bootstrap.dart';
 import 'package:sagahelper/components/skeleton/global_notifier.dart';
 import 'package:sagahelper/components/skeleton/global_offline_notifier.dart';
+import 'package:sagahelper/core/account/account_routes.dart';
 import 'package:sagahelper/core/freeze_probe.dart';
+import 'package:sagahelper/core/stories/story_routes.dart';
 import 'package:sagahelper/core/navigation_service.dart';
 import 'package:sagahelper/core/web_background.dart';
 import 'package:sagahelper/pages/settings/about_page.dart';
 import 'package:sagahelper/pages/settings/appearance_page.dart';
 import 'package:sagahelper/pages/settings/datamanager_page.dart';
+import 'package:sagahelper/pages/account/account_inventory_page.dart';
+import 'package:sagahelper/pages/account/account_operator_info_route.dart';
+import 'package:sagahelper/pages/account/account_player_search_page.dart';
+import 'package:sagahelper/pages/account/account_roster_page.dart';
 import 'package:sagahelper/pages/settings/settings_page.dart';
+import 'package:sagahelper/pages/stories/stories_page.dart';
+import 'package:sagahelper/pages/stories/story_extra_page.dart';
+import 'package:sagahelper/pages/stories/story_group_page.dart';
+import 'package:sagahelper/pages/stories/story_reader_page.dart';
 import 'package:sagahelper/pages/tools/recruitment_page.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/tasker_provider.dart';
@@ -68,7 +78,10 @@ final _router = GoRouter(
           // deep link a otra pestaña dejaría un perfil nuevo sin archivos.
           preload: true,
           routes: [
-            GoRoute(path: '/home', builder: (context, state) => const HomePage()),
+            GoRoute(
+              path: '/home',
+              builder: (context, state) => const HomePage(),
+            ),
           ],
         ),
         StatefulShellBranch(
@@ -81,12 +94,18 @@ final _router = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/extra', builder: (context, state) => const InfoPage()),
+            GoRoute(
+              path: '/extra',
+              builder: (context, state) => const InfoPage(),
+            ),
           ],
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/tools', builder: (context, state) => const ToolsPage()),
+            GoRoute(
+              path: '/tools',
+              builder: (context, state) => const ToolsPage(),
+            ),
           ],
         ),
         StatefulShellBranch(
@@ -113,6 +132,28 @@ final _router = GoRouter(
       builder: (context, state) => const RecruitmentPage(),
     ),
     GoRoute(
+      path: kStoriesRoute,
+      builder: (context, state) => const StoriesPage(),
+    ),
+    GoRoute(
+      path: '$kStoriesRoute/other',
+      builder: (context, state) => StoryExtraPage(
+        folderKey: state.uri.queryParameters['folder'] ?? '',
+      ),
+    ),
+    GoRoute(
+      path: '$kStoriesRoute/group/:group',
+      builder: (context, state) => StoryGroupPage(
+        groupId: state.pathParameters['group']!,
+      ),
+    ),
+    GoRoute(
+      path: '$kStoriesRoute/read',
+      builder: (context, state) => StoryReaderPage(
+        partId: state.uri.queryParameters['part'] ?? '',
+      ),
+    ),
+    GoRoute(
       path: '/extra/items',
       builder: (context, state) => const ItemsPage(),
     ),
@@ -129,6 +170,24 @@ final _router = GoRouter(
     GoRoute(
       path: '/tools/materials',
       builder: (context, state) => const MaterialsPage(),
+    ),
+    GoRoute(
+      path: kAccountRosterRoute,
+      builder: (context, state) => const AccountRosterPage(),
+    ),
+    GoRoute(
+      path: '$kAccountRosterRoute/:id',
+      builder: (context, state) => AccountOperatorInfoRoute(
+        operatorId: state.pathParameters['id']!,
+      ),
+    ),
+    GoRoute(
+      path: kAccountInventoryRoute,
+      builder: (context, state) => const AccountInventoryPage(),
+    ),
+    GoRoute(
+      path: kAccountPlayersRoute,
+      builder: (context, state) => const AccountPlayerSearchPage(),
     ),
     GoRoute(
       path: '/more/settings',
@@ -167,7 +226,8 @@ class _AppState extends ConsumerState<App> {
       FreezeProbe.phase('app:build1');
     }
     final currentTheme = ref.watch(configProvider.select((p) => p.customTheme));
-    final pureDark = ref.watch(configProvider.select((p) => p.usePureDarkTheme));
+    final pureDark =
+        ref.watch(configProvider.select((p) => p.usePureDarkTheme));
     final themeMode = ref.watch(configProvider.select((p) => p.themeMode));
 
     return GamedataBootstrap(
@@ -233,8 +293,11 @@ class _GlobalChrome extends ConsumerWidget {
                         duration: kBannerAnimationDuration,
                         curve: kBannerAnimationCurve,
                         child: child,
-                        builder: (BuildContext context, double top,
-                            Widget? child,) {
+                        builder: (
+                          BuildContext context,
+                          double top,
+                          Widget? child,
+                        ) {
                           final MediaQueryData mq = MediaQuery.of(context);
                           return MediaQuery(
                             data: mq.copyWith(

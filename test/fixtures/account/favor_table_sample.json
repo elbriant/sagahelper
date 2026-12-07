@@ -1,0 +1,29 @@
+{
+  "maxFavor": 25570,
+  "favorFrames": [
+    {
+      "level": 0,
+      "data": {
+        "favorPoint": 0,
+        "percent": 0,
+        "battlePhase": 0
+      }
+    },
+    {
+      "level": 100,
+      "data": {
+        "favorPoint": 100,
+        "percent": 50,
+        "battlePhase": 1
+      }
+    },
+    {
+      "level": 200,
+      "data": {
+        "favorPoint": 25570,
+        "percent": 200,
+        "battlePhase": 5
+      }
+    }
+  ]
+}

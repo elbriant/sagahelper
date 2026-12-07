@@ -21,7 +21,8 @@ void main() {
 
   List<dynamic> phases() => character['phases'] as List<dynamic>;
   List<dynamic> allSkillLvlup() => character['allSkillLvlup'] as List<dynamic>;
-  int rarity() => int.parse((character['rarity'] as String).replaceAll('TIER_', ''));
+  int rarity() =>
+      int.parse((character['rarity'] as String).replaceAll('TIER_', ''));
 
   MaterialBag elite(int from, int to) => eliteCost(
         phases: phases(),
@@ -31,7 +32,8 @@ void main() {
         toElite: to,
       );
 
-  MaterialBag level(int fromElite, int fromLevel, int toElite, int toLevel) => levelCost(
+  MaterialBag level(int fromElite, int fromLevel, int toElite, int toLevel) =>
+      levelCost(
         phases: phases(),
         goldConst: goldConst,
         fromElite: fromElite,
@@ -44,7 +46,8 @@ void main() {
     final List<dynamic> skills = character['skills'] as List<dynamic>;
     return skillCost(
       allSkillLvlup: allSkillLvlup(),
-      specializeLevelUpData: skills[skillIndex]['specializeLevelUpData'] as List<dynamic>,
+      specializeLevelUpData:
+          skills[skillIndex]['specializeLevelUpData'] as List<dynamic>,
       fromLevel: from,
       toLevel: to,
     );
@@ -66,7 +69,14 @@ void main() {
 
     test('las dos promociones juntas', () {
       final MaterialBag bag = elite(0, 2);
-      expect(bag.items, {'3251': 3, '30062': 4, '30042': 4, '3253': 3, '30014': 10, '30073': 10});
+      expect(bag.items, {
+        '3251': 3,
+        '30062': 4,
+        '30042': 4,
+        '3253': 3,
+        '30014': 10,
+        '30073': 10,
+      });
       expect(bag.lmd, 140000);
     });
 
@@ -226,7 +236,8 @@ void main() {
   group('MaterialBag', () {
     test('sumar no muta las bolsas', () {
       const MaterialBag a = MaterialBag(items: {'1': 2}, lmd: 10, exp: 5);
-      const MaterialBag b = MaterialBag(items: {'1': 3, '2': 1}, lmd: 1, exp: 2);
+      const MaterialBag b =
+          MaterialBag(items: {'1': 3, '2': 1}, lmd: 1, exp: 2);
       final MaterialBag sum = a + b;
       expect(sum.items, {'1': 5, '2': 1});
       expect(sum.lmd, 11);
@@ -315,7 +326,8 @@ void main() {
       expect(steps.map((MaterialStep step) => step.label), contains('Elite 1'));
       expect(steps.last.label, 'E2 · Lv 1 → 80');
 
-      final MaterialBag sum = sumBags(steps.map((MaterialStep step) => step.bag));
+      final MaterialBag sum =
+          sumBags(steps.map((MaterialStep step) => step.bag));
       final MaterialBag total = progressCost(
         phases: phases(),
         rarity: rarity(),
@@ -328,9 +340,55 @@ void main() {
       expect(sum, total);
     });
 
+    test('progressSteps marks account baseline completed and splits its phase',
+        () {
+      final List<MaterialStep> steps = progressSteps(
+        phases: phases(),
+        rarity: rarity(),
+        goldConst: goldConst,
+        fromElite: 0,
+        fromLevel: 1,
+        toElite: 2,
+        toLevel: 80,
+        baseline: const MaterialBaseline(elite: 2, level: 60),
+      );
+
+      expect(steps.first.label, 'E0 · Lv 1 → 50');
+      expect(steps.first.completed, isTrue);
+      expect(
+        steps
+            .firstWhere((MaterialStep step) => step.label == 'Elite 1')
+            .completed,
+        isTrue,
+      );
+      expect(
+        steps
+            .firstWhere(
+              (MaterialStep step) => step.label == 'E1 · Lv 1 → 70',
+            )
+            .completed,
+        isTrue,
+      );
+      expect(
+        steps
+            .firstWhere((MaterialStep step) => step.label == 'Elite 2')
+            .completed,
+        isTrue,
+      );
+      expect(steps.last.label, 'E2 · Lv 60 → 80');
+      expect(steps.last.completed, isFalse);
+      expect(steps.last.bag.isEmpty, isFalse);
+      expect(
+        steps
+            .where((MaterialStep step) => step.completed)
+            .every((MaterialStep step) => step.bag.isEmpty),
+        isTrue,
+      );
+    });
+
     test('skillSteps: una entrada por transición y suma igual al total', () {
-      final List<dynamic> mastery =
-          (character['skills'] as List<dynamic>)[0]['specializeLevelUpData'] as List<dynamic>;
+      final List<dynamic> mastery = (character['skills'] as List<dynamic>)[0]
+          ['specializeLevelUpData'] as List<dynamic>;
       final List<MaterialStep> steps = skillSteps(
         allSkillLvlup: allSkillLvlup(),
         specializeLevelUpData: mastery,
@@ -342,8 +400,83 @@ void main() {
       expect(steps[6].label, '7 → M1');
       expect(steps[8].label, 'M2 → M3');
 
-      final MaterialBag sum = sumBags(steps.map((MaterialStep step) => step.bag));
+      final MaterialBag sum =
+          sumBags(steps.map((MaterialStep step) => step.bag));
       expect(sum, skill(1, 10));
+    });
+
+    test('skillSteps marks completed levels through the account baseline', () {
+      final List<dynamic> mastery = (character['skills'] as List<dynamic>)[0]
+          ['specializeLevelUpData'] as List<dynamic>;
+      final List<MaterialStep> steps = skillSteps(
+        allSkillLvlup: allSkillLvlup(),
+        specializeLevelUpData: mastery,
+        fromLevel: 1,
+        toLevel: 10,
+        completedThrough: 7,
+      );
+
+      expect(steps[0].completed, isTrue);
+      expect(steps[5].completed, isTrue);
+      expect(steps[6].label, '7 → M1');
+      expect(steps[6].completed, isFalse);
+      expect(
+        steps
+            .where((MaterialStep step) => step.completed)
+            .every((MaterialStep step) => step.bag.isEmpty),
+        isTrue,
+      );
+    });
+
+    test('moduleSteps marks completed stages through the account baseline', () {
+      final List<MaterialStep> steps = moduleSteps(
+        equipInfo: equipDict['uniequip_002_amiya'] as Map<String, dynamic>,
+        fromStage: 0,
+        toStage: 3,
+        completedThrough: 2,
+      );
+
+      expect(steps[0].completed, isTrue);
+      expect(steps[1].completed, isTrue);
+      expect(steps[2].completed, isFalse);
+      expect(steps[2].bag.isEmpty, isFalse);
+    });
+
+    test('sin baseline no marca completado el tramo inicial', () {
+      final List<MaterialStep> steps = progressSteps(
+        phases: phases(),
+        rarity: rarity(),
+        goldConst: goldConst,
+        fromElite: 0,
+        fromLevel: 35,
+        toElite: 0,
+        toLevel: 50,
+      );
+
+      expect(steps, hasLength(1));
+      expect(steps.single.label, 'E0 · Lv 35 → 50');
+      expect(steps.single.completed, isFalse);
+      expect(steps.single.bag.isEmpty, isFalse);
+    });
+
+    test('un baseline de una élite anterior no marca completada la partida',
+        () {
+      final List<MaterialStep> steps = progressSteps(
+        phases: phases(),
+        rarity: rarity(),
+        goldConst: goldConst,
+        fromElite: 1,
+        fromLevel: 1,
+        toElite: 2,
+        toLevel: 80,
+        baseline: const MaterialBaseline(elite: 0, level: 50),
+      );
+
+      final MaterialStep firstLevel = steps.firstWhere(
+        (MaterialStep step) => step.label == 'E1 · Lv 1 → 70',
+      );
+      expect(firstLevel.completed, isFalse);
+      expect(firstLevel.bag.isEmpty, isFalse);
     });
 
     test('progressSteps con fases vacías no lanza', () {
@@ -362,7 +495,8 @@ void main() {
     });
 
     test('moduleSteps: una entrada por etapa y suma igual al total', () {
-      final Map<String, dynamic> equip = equipDict['uniequip_002_amiya'] as Map<String, dynamic>;
+      final Map<String, dynamic> equip =
+          equipDict['uniequip_002_amiya'] as Map<String, dynamic>;
       final List<MaterialStep> steps = moduleSteps(
         equipInfo: equip,
         fromStage: 0,

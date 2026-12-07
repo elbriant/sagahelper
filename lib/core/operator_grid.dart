@@ -7,6 +7,16 @@ import 'package:flutter/widgets.dart';
 import 'package:sagahelper/core/responsive.dart' show kWideContentCap, ResponsiveContext;
 import 'package:sagahelper/models/config/types.dart' show OperatorDisplayMode;
 
+/// Alto/ancho de tile del grid de operadores por modo. El roster de cuenta
+/// comparte la misma geometría; splash 3:4 es una decisión de producto.
+double operatorTileAspectRatio(OperatorDisplayMode mode) {
+  return switch (mode) {
+    OperatorDisplayMode.portrait => 0.54,
+    OperatorDisplayMode.avatar => 1.0,
+    OperatorDisplayMode.splash => 3 / 4,
+  };
+}
+
 /// Rango `[min, max]` de columnas para el modo [mode] según el breakpoint
 /// ([compact] = ventana < 600 dp, `context.isCompact`).
 (int, int) operatorColumnsRange(OperatorDisplayMode mode, bool compact) {

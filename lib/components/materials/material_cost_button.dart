@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 /// Botón que abre el detalle de materiales de una sección.
 class MaterialCostButton extends StatelessWidget {
-  const MaterialCostButton({super.key, required this.onPressed, this.label = 'Materials'});
+  const MaterialCostButton({
+    super.key,
+    required this.onPressed,
+    this.label = 'Materials',
+  });
 
   final VoidCallback onPressed;
   final String label;

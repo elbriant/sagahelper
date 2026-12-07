@@ -1,4 +1,5 @@
 import 'package:sagahelper/models/materials/material_bag.dart';
+import 'package:sagahelper/models/materials/material_baseline.dart';
 import 'package:sagahelper/models/materials/material_step.dart';
 
 /// Id del item de LMD en el gamedata. Los costes de tipo `GOLD` se cuentan
@@ -25,7 +26,8 @@ MaterialBag eliteCost({
   _checkEliteRange(phases, fromElite, toElite);
 
   MaterialBag bag = MaterialBag.empty;
-  final List<num> goldRow = _rowValues(goldConst, 'evolveGoldCost', _rarityIndex(rarity));
+  final List<num> goldRow =
+      _rowValues(goldConst, 'evolveGoldCost', _rarityIndex(rarity));
 
   for (int elite = fromElite + 1; elite <= toElite; elite++) {
     bag = bag + _costsToBag(_phaseField(phases, elite, 'evolveCost'));
@@ -60,9 +62,11 @@ MaterialBag levelCost({
 
   for (int elite = fromElite; elite <= toElite; elite++) {
     final int startLevel = elite == fromElite ? fromLevel : 1;
-    final int endLevel = elite == toElite ? toLevel : _maxLevelOf(phases, elite);
+    final int endLevel =
+        elite == toElite ? toLevel : _maxLevelOf(phases, elite);
     final List<num> expRow = _rowValues(goldConst, 'characterExpMap', elite);
-    final List<num> lmdRow = _rowValues(goldConst, 'characterUpgradeCostMap', elite);
+    final List<num> lmdRow =
+        _rowValues(goldConst, 'characterUpgradeCostMap', elite);
 
     for (int level = startLevel; level < endLevel; level++) {
       exp += _valueAt(expRow, level - 1);
@@ -123,7 +127,11 @@ MaterialBag skillCost({
   for (int level = fromLevel; level < toLevel; level++) {
     final bool isMastery = level + 1 >= kSkillMasteryStartLevel;
     final Object? costs = isMastery
-        ? _entryField(specializeLevelUpData, level - (kSkillMasteryStartLevel - 1), 'levelUpCost')
+        ? _entryField(
+            specializeLevelUpData,
+            level - (kSkillMasteryStartLevel - 1),
+            'levelUpCost',
+          )
         : _entryField(allSkillLvlup, level - 1, 'lvlUpCost');
     bag = bag + _costsToBag(costs);
   }
@@ -179,33 +187,85 @@ List<MaterialStep> progressSteps({
   required int fromLevel,
   required int toElite,
   required int toLevel,
+  MaterialBaseline? baseline,
 }) {
   if (phases.isEmpty) return const <MaterialStep>[];
   if (fromElite > toElite) {
     throw ArgumentError('fromElite cannot be greater than toElite');
   }
 
+  final bool hasBaseline = baseline != null && baseline.elite >= fromElite;
+  final int baseElite = hasBaseline
+      ? baseline.elite.clamp(fromElite, toElite).toInt()
+      : fromElite;
+  final int baseLevel = hasBaseline
+      ? baseline.level.clamp(1, _maxLevelOf(phases, baseElite)).toInt()
+      : fromLevel;
   final List<MaterialStep> steps = <MaterialStep>[];
 
   for (int elite = fromElite; elite <= toElite; elite++) {
     if (elite > fromElite) {
+      final bool done = elite <= baseElite;
       steps.add(
         MaterialStep(
           label: 'Elite $elite',
-          bag: eliteCost(
-            phases: phases,
-            rarity: rarity,
-            goldConst: goldConst,
-            fromElite: elite - 1,
-            toElite: elite,
-          ),
+          completed: done,
+          bag: done
+              ? MaterialBag.empty
+              : eliteCost(
+                  phases: phases,
+                  rarity: rarity,
+                  goldConst: goldConst,
+                  fromElite: elite - 1,
+                  toElite: elite,
+                ),
         ),
       );
     }
 
     final int startLevel = elite == fromElite ? fromLevel : 1;
-    final int endLevel = elite == toElite ? toLevel : _maxLevelOf(phases, elite);
+    final int endLevel =
+        elite == toElite ? toLevel : _maxLevelOf(phases, elite);
     if (startLevel >= endLevel) continue;
+
+    if (elite < baseElite) {
+      steps.add(
+        MaterialStep(
+          label: 'E$elite · Lv $startLevel → $endLevel',
+          completed: true,
+          bag: MaterialBag.empty,
+        ),
+      );
+      continue;
+    }
+
+    if (elite == baseElite) {
+      final int doneEnd = baseLevel.clamp(startLevel, endLevel).toInt();
+      if (doneEnd > startLevel) {
+        steps.add(
+          MaterialStep(
+            label: 'E$elite · Lv $startLevel → $doneEnd',
+            completed: true,
+            bag: MaterialBag.empty,
+          ),
+        );
+      }
+      if (doneEnd >= endLevel) continue;
+      steps.add(
+        MaterialStep(
+          label: 'E$elite · Lv $doneEnd → $endLevel',
+          bag: levelCost(
+            phases: phases,
+            goldConst: goldConst,
+            fromElite: elite,
+            fromLevel: doneEnd,
+            toElite: elite,
+            toLevel: endLevel,
+          ),
+        ),
+      );
+      continue;
+    }
 
     steps.add(
       MaterialStep(
@@ -231,6 +291,7 @@ List<MaterialStep> skillSteps({
   required List<dynamic> specializeLevelUpData,
   required int fromLevel,
   required int toLevel,
+  int completedThrough = 1,
 }) {
   if (fromLevel < 1 || toLevel > kSkillMaxLevel) {
     throw ArgumentError('Skill level out of range');
@@ -238,15 +299,19 @@ List<MaterialStep> skillSteps({
 
   final List<MaterialStep> steps = <MaterialStep>[];
   for (int level = fromLevel; level < toLevel; level++) {
+    final bool completed = level + 1 <= completedThrough;
     steps.add(
       MaterialStep(
         label: '${skillLevelLabel(level)} → ${skillLevelLabel(level + 1)}',
-        bag: skillCost(
-          allSkillLvlup: allSkillLvlup,
-          specializeLevelUpData: specializeLevelUpData,
-          fromLevel: level,
-          toLevel: level + 1,
-        ),
+        completed: completed,
+        bag: completed
+            ? MaterialBag.empty
+            : skillCost(
+                allSkillLvlup: allSkillLvlup,
+                specializeLevelUpData: specializeLevelUpData,
+                fromLevel: level,
+                toLevel: level + 1,
+              ),
       ),
     );
   }
@@ -258,13 +323,22 @@ List<MaterialStep> moduleSteps({
   required Map<String, dynamic> equipInfo,
   required int fromStage,
   required int toStage,
+  int completedThrough = 0,
 }) {
   final List<MaterialStep> steps = <MaterialStep>[];
   for (int stage = fromStage + 1; stage <= toStage; stage++) {
+    final bool completed = stage <= completedThrough;
     steps.add(
       MaterialStep(
         label: 'Stage $stage',
-        bag: moduleCost(equipInfo: equipInfo, fromStage: stage - 1, toStage: stage),
+        completed: completed,
+        bag: completed
+            ? MaterialBag.empty
+            : moduleCost(
+                equipInfo: equipInfo,
+                fromStage: stage - 1,
+                toStage: stage,
+              ),
       ),
     );
   }

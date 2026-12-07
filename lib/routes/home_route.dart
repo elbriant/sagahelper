@@ -2,22 +2,30 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sagahelper/components/account/account_sidebar.dart';
 import 'package:sagahelper/components/home/home_announcements.dart';
 import 'package:sagahelper/components/home/home_main_widget.dart';
 import 'package:sagahelper/components/home/home_orundum.dart';
 import 'package:sagahelper/components/home/home_unlocked_today.dart';
 import 'package:sagahelper/components/skeleton/constrained_content.dart';
+import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/core/freeze_probe.dart';
+import 'package:sagahelper/core/global_data.dart'
+    show operatorAvatarUrl, operatorAvatarCacheFilename;
 import 'package:sagahelper/core/notification_service.dart';
+import 'package:sagahelper/core/server_time.dart';
 import 'package:sagahelper/models/config/config_manager.dart';
+import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/models/server_state.dart' show DataState;
+import 'package:sagahelper/providers/account/account_provider.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/connectivity_provider.dart';
 import 'package:sagahelper/providers/server_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:sagahelper/components/traslucent_ui.dart';
-import 'package:sagahelper/core/global_data.dart' show flagFirstTimeCheck, flagCheckForAppUpdates;
+import 'package:sagahelper/core/global_data.dart'
+    show flagFirstTimeCheck, flagCheckForAppUpdates;
 import 'package:sagahelper/providers/tasker_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
 import 'package:sagahelper/utils/misc.dart';
@@ -34,6 +42,8 @@ class _HomePageState extends ConsumerState<HomePage> {
   late Timer timer;
   late DateTime resetTime;
   bool _buildLogged = false;
+  bool _drawerOpen = false;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
@@ -41,9 +51,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     FreezeProbe.phase('home:init');
 
     _getServerTime();
-    resetTime = getResetTime();
 
-    timer = Timer.periodic(const Duration(seconds: 1), (Timer t) => _getServerTime());
+    timer = Timer.periodic(
+      const Duration(seconds: 1),
+      (Timer t) => _getServerTime(),
+    );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FreezeProbe.phase('home:postframe');
@@ -60,6 +72,14 @@ class _HomePageState extends ConsumerState<HomePage> {
         });
       }
     });
+
+    ref.listenManual(
+      configProvider.select((p) => p.currentServer),
+      (Server? previous, Server next) {
+        if (previous == next) return;
+        _getServerTime();
+      },
+    );
 
     ref.listenManual(
       effectiveIsConnectedProvider,
@@ -85,17 +105,8 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   void _getServerTime() {
     final DateTime now = DateTime.timestamp();
-    DateTime serverDateTime;
-
-    switch (ref.read(configProvider).currentServer) {
-      case Server.cn:
-        serverDateTime = now.add(const Duration(hours: 8)); // shanghai UTC+8
-      case Server.en:
-        serverDateTime = now.subtract(const Duration(hours: 7)); // UTC-7
-      default:
-        // jp / kr
-        serverDateTime = now.add(const Duration(hours: 9)); // tokyo UTC+9
-    }
+    final Server server = ref.read(configProvider).currentServer;
+    DateTime serverDateTime = serverWallClock(now, server);
 
     // day changes on 4:00am on all servers, not when 12:00am
     if (serverDateTime.hour >= 0 && serverDateTime.hour < 4) {
@@ -104,32 +115,8 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     setState(() {
       serverCurrentDatetime = serverDateTime;
+      resetTime = serverResetTime(now, server);
     });
-  }
-
-  /// basically utc +/- offset +/- server reset time (4:00am on all servers)
-  DateTime getResetTime() {
-    final DateTime now = DateTime.timestamp()
-        .copyWith(hour: 0, minute: 0, second: 0, microsecond: 0, millisecond: 0);
-    DateTime serverDateTime;
-
-    // formula to get reset time in utc is
-    // 4 (server reset) - [server offset]
-
-    switch (ref.read(configProvider).currentServer) {
-      case Server.cn:
-        // 4 - 8 = -4
-        serverDateTime = now.subtract(const Duration(hours: 4)); // shanghai UTC+8
-      case Server.en:
-        // 4 - (-7) = 11
-        serverDateTime = now.add(const Duration(hours: 11)); // UTC-7
-      default:
-        // jp / kr
-        // 4 - 9 = -5
-        serverDateTime = now.subtract(const Duration(hours: 5)); // tokyo UTC+9
-    }
-
-    return serverDateTime;
   }
 
   void _cacheDependencies() async {
@@ -145,16 +132,19 @@ class _HomePageState extends ConsumerState<HomePage> {
       FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
           FlutterLocalNotificationsPlugin();
       final res = await flutterLocalNotificationsPlugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
-      ref
-          .read(configProvider.notifier)
-          .updateSettings(ConfigKeys.homeNotificationRequestAccepted, res ?? false);
+      ref.read(configProvider.notifier).updateSettings(
+            ConfigKeys.homeNotificationRequestAccepted,
+            res ?? false,
+          );
     }
   }
 
   Future<bool> checkServer() async {
-    final shouldCheckUpdate = ref.read(configProvider).checkGamedataUpdatesOnStart;
+    final shouldCheckUpdate =
+        ref.read(configProvider).checkGamedataUpdatesOnStart;
     final hasConnection = ref.read(effectiveIsConnectedProvider);
     if (flagFirstTimeCheck || !hasConnection) return false;
     // En web no hay gestor de descarga manual de gamedata: si faltan datos se
@@ -165,7 +155,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     flagFirstTimeCheck = true;
     FreezeProbe.phase('home:check');
 
-    final taskId = ref.read(taskerProvider.notifier).addTask('Checking gamedata...');
+    final taskId =
+        ref.read(taskerProvider.notifier).addTask('Checking gamedata...');
     // La tarea siempre termina (éxito o error); el flag evita retirarla dos
     // veces.
     var taskRemovalScheduled = false;
@@ -181,7 +172,8 @@ class _HomePageState extends ConsumerState<HomePage> {
       FreezeProbe.phase('home:delay');
       await Future.delayed(const Duration(seconds: 1));
       FreezeProbe.phase('home:exist');
-      final hasAllFiles = await ref.read(currentServerNotifierProvider).existFiles();
+      final hasAllFiles =
+          await ref.read(currentServerNotifierProvider).existFiles();
 
       final server = ref.read(currentServerStateProvider);
 
@@ -194,11 +186,14 @@ class _HomePageState extends ConsumerState<HomePage> {
         // → nada que hacer.
         finishTask('All good! ≧◡≦');
       } else {
-        ref.read(taskerProvider.notifier).updateTask(taskId, 'Checking gamedata updates...');
+        ref
+            .read(taskerProvider.notifier)
+            .updateTask(taskId, 'Checking gamedata updates...');
         FreezeProbe.phase('home:refresh');
         await ref.read(currentServerNotifierProvider).refresh();
         FreezeProbe.phase('home:after-refresh');
-        bool lastAvailable = ref.read(currentServerStateProvider).state == DataState.hasUpdate;
+        bool lastAvailable =
+            ref.read(currentServerStateProvider).state == DataState.hasUpdate;
         if (lastAvailable) {
           if (kIsWeb) {
             // web: sin notificaciones nativas → actualizar automáticamente
@@ -206,13 +201,15 @@ class _HomePageState extends ConsumerState<HomePage> {
             await ref.read(currentServerNotifierProvider).downloadLastest();
           } else {
             final currentVersion = ref.read(currentServerStateProvider).version;
-            final lastestVersion =
-                await ref.read(currentServerNotifierProvider).fetchLastestVersion();
+            final lastestVersion = await ref
+                .read(currentServerNotifierProvider)
+                .fetchLastestVersion();
 
             finishTask('There is a game data update...');
             ref.read(notificationProvider).showNotification(
                   title: 'Game data update',
-                  body: 'Current version: $currentVersion / Last version: $lastestVersion',
+                  body:
+                      'Current version: $currentVersion / Last version: $lastestVersion',
                   payload: NotificationPayloads.serverUpdate.payload,
                 );
           }
@@ -251,7 +248,26 @@ class _HomePageState extends ConsumerState<HomePage> {
       _buildLogged = true;
       FreezeProbe.phase('home:build1');
     }
-    final translucentUi = ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final translucentUi =
+        ref.watch(configProvider.select((p) => p.useTranslucentUi));
+    final AccountState account = ref.watch(accountProvider);
+    final bool hasAccount = account.session != null;
+    final String? secretary = account.snapshot?.profile.secretary;
+    final Widget accountIcon =
+        hasAccount && secretary != null && secretary.isNotEmpty
+            ? ClipOval(
+                child: SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: StoredCustomImage(
+                    filename: operatorAvatarCacheFilename(secretary),
+                    type: CacheType.operatorAvatar,
+                    imageUrl: operatorAvatarUrl(secretary),
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              )
+            : Icon(hasAccount ? Icons.person : Icons.person_outline);
 
     final children = [
       HomeMainWidget(
@@ -271,39 +287,80 @@ class _HomePageState extends ConsumerState<HomePage> {
       const HomeAnnouncements(),
     ];
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: const Text('Home and News'),
-        flexibleSpace: translucentUi
-            ? TranslucentWidget(
-                sigma: 3,
-                child: Container(color: Colors.transparent),
-              )
-            : null,
-        backgroundColor: translucentUi
-            ? Theme.of(context).colorScheme.surfaceContainer.withValues(alpha: 0.5)
-            : null,
-        elevation: 0,
-      ),
-      // Contenido acotado y centrado en ventanas anchas.
-      body: ConstrainedContent(
-        maxWidth: 1100,
-        // El Builder evalúa el padding DENTRO del body: solo ahí Scaffold
-        // infla paddingOf.top con la altura de la appbar; en build es solo el
-        // inset del sistema (0 en web).
-        child: Builder(
-          builder: (context) => ListView.builder(
-            padding: EdgeInsets.fromLTRB(
-              16.0,
-              // paddingOf.top ya incluye la altura de la appbar
-              // (extendBodyBehindAppBar): no sumar preferredSize.
-              MediaQuery.paddingOf(context).top + 16.0,
-              16.0,
-              MediaQuery.paddingOf(context).bottom + 24.0,
+    return PopScope(
+      canPop: !_drawerOpen,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) return;
+        final ScaffoldState? state = _scaffoldKey.currentState;
+        if (state?.isDrawerOpen ?? false) state?.closeDrawer();
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        extendBodyBehindAppBar: true,
+        drawer: const AccountSidebar(),
+        onDrawerChanged: (bool open) {
+          if (_drawerOpen != open) setState(() => _drawerOpen = open);
+        },
+        appBar: AppBar(
+          title: const Text('Home and News'),
+          leading: IconButton(
+            tooltip: 'Account',
+            onPressed: () {
+              ref.read(accountProvider.notifier).syncOnce();
+              _scaffoldKey.currentState?.openDrawer();
+            },
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                accountIcon,
+                if (hasAccount)
+                  const Positioned(
+                    top: -1,
+                    right: -1,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.greenAccent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: SizedBox(width: 8, height: 8),
+                    ),
+                  ),
+              ],
             ),
-            itemCount: children.length,
-            itemBuilder: (context, index) => children[index],
+          ),
+          flexibleSpace: translucentUi
+              ? TranslucentWidget(
+                  sigma: 3,
+                  child: Container(color: Colors.transparent),
+                )
+              : null,
+          backgroundColor: translucentUi
+              ? Theme.of(context)
+                  .colorScheme
+                  .surfaceContainer
+                  .withValues(alpha: 0.5)
+              : null,
+          elevation: 0,
+        ),
+        // Contenido acotado y centrado en ventanas anchas.
+        body: ConstrainedContent(
+          maxWidth: 1100,
+          // El Builder evalúa el padding DENTRO del body: solo ahí Scaffold
+          // infla paddingOf.top con la altura de la appbar; en build es solo el
+          // inset del sistema (0 en web).
+          child: Builder(
+            builder: (context) => ListView.builder(
+              padding: EdgeInsets.fromLTRB(
+                16.0,
+                // paddingOf.top ya incluye la altura de la appbar
+                // (extendBodyBehindAppBar): no sumar preferredSize.
+                MediaQuery.paddingOf(context).top + 16.0,
+                16.0,
+                MediaQuery.paddingOf(context).bottom + 24.0,
+              ),
+              itemCount: children.length,
+              itemBuilder: (context, index) => children[index],
+            ),
           ),
         ),
       ),

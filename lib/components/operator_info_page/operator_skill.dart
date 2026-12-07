@@ -5,11 +5,15 @@ import 'package:sagahelper/components/materials/material_cost_button.dart';
 import 'package:sagahelper/components/materials/material_cost_sheet.dart';
 import 'package:sagahelper/components/shimmer_loading_mask.dart';
 import 'package:sagahelper/core/materials/material_costs.dart';
+import 'package:sagahelper/models/account/account_operator.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
 import 'package:sagahelper/models/materials/material_bag.dart';
+import 'package:sagahelper/models/materials/material_baseline.dart';
+import 'package:sagahelper/providers/account/account_provider.dart';
 import 'package:sagahelper/providers/cache_provider.dart';
 import 'package:sagahelper/providers/config_provider.dart';
 import 'package:sagahelper/providers/operator_context_provider.dart';
+import 'package:sagahelper/providers/operator_material_provider.dart';
 import 'package:sagahelper/utils/operator_calc.dart';
 import 'package:styled_text/styled_text.dart';
 
@@ -23,6 +27,26 @@ import 'package:sagahelper/components/entity.dart';
 import 'package:sagahelper/models/operator.dart';
 import 'package:sagahelper/providers/style_provider.dart';
 import 'package:sagahelper/utils/extensions.dart';
+
+int accountSkillLevelIndex(
+  AccountOperatorProgress? progress,
+  Map<dynamic, dynamic> operatorSkill,
+) {
+  if (progress == null) return 0;
+  final String skillId = operatorSkill['skillId'] is String
+      ? operatorSkill['skillId'] as String
+      : '';
+  for (final AccountOperatorSkill skill in progress.skills) {
+    if (skill.skillId == skillId) {
+      if (!skill.unlock) return 0;
+      return (skill.effectiveLevel - 1).clamp(0, 9).toInt();
+    }
+  }
+  return 0;
+}
+
+String _skillTitle(int level) =>
+    level <= 7 ? 'Lv $level' : skillLevelLabel(level);
 
 List<Map<String, dynamic>> computeSkills(List input) {
   // 0 operator, 1 skillTable
@@ -248,7 +272,8 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
       DiffChip(
         icon: Icons.bolt,
         label: 'SP Cost',
-        value: (skillDetail["levels"][skillLevel]["spData"]["spCost"] as int).toString(),
+        value: (skillDetail["levels"][skillLevel]["spData"]["spCost"] as int)
+            .toString(),
         color: textColor,
         backgroundColor: contrastColor,
         axis: skillLevel == 0
@@ -264,7 +289,8 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
       DiffChip(
         icon: Icons.play_arrow,
         label: 'Initial SP',
-        value: (skillDetail["levels"][skillLevel]["spData"]["initSp"] as int).toString(),
+        value: (skillDetail["levels"][skillLevel]["spData"]["initSp"] as int)
+            .toString(),
         color: textColor,
         backgroundColor: contrastColor,
         axis: skillLevel == 0
@@ -295,7 +321,8 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                       ),
               )
             : null,
-        "AMMO" => ((skillDetail["levels"][skillLevel]["blackboard"] as List).lastWhere(
+        "AMMO" => ((skillDetail["levels"][skillLevel]["blackboard"] as List)
+                    .lastWhere(
                   (i) => ((i as Map)["key"] as String).endsWith("trigger_time"),
                   orElse: () => null,
                 ) !=
@@ -303,21 +330,29 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
             ? DiffChip(
                 icon: Icons.stacked_bar_chart,
                 label: 'Ammo',
-                value: (((skillDetail["levels"][skillLevel]["blackboard"] as List).lastWhere(
+                value:
+                    (((skillDetail["levels"][skillLevel]["blackboard"] as List)
+                            .lastWhere(
                   (i) => ((i as Map)["key"] as String).endsWith("trigger_time"),
                 ) as Map)["value"] as double)
-                    .toStringAsFixed(3)
-                    .replaceFirst(RegExp(r'\.?0*$'), ''),
+                        .toStringAsFixed(3)
+                        .replaceFirst(RegExp(r'\.?0*$'), ''),
                 color: textColor,
                 backgroundColor: contrastColor,
                 axis: skillLevel == 0
                     ? AxisDirection.left
                     : OperatorCalc.valueDifference(
-                        ((skillDetail["levels"][skillLevel]["blackboard"] as List).lastWhere(
-                          (i) => ((i as Map)["key"] as String).endsWith("trigger_time"),
+                        ((skillDetail["levels"][skillLevel]["blackboard"]
+                                as List)
+                            .lastWhere(
+                          (i) => ((i as Map)["key"] as String)
+                              .endsWith("trigger_time"),
                         ) as Map)["value"],
-                        ((skillDetail["levels"][skillLevel - 1]["blackboard"] as List).lastWhere(
-                          (i) => ((i as Map)["key"] as String).endsWith("trigger_time"),
+                        ((skillDetail["levels"][skillLevel - 1]["blackboard"]
+                                as List)
+                            .lastWhere(
+                          (i) => ((i as Map)["key"] as String)
+                              .endsWith("trigger_time"),
                         ) as Map)["value"],
                       ),
               )
@@ -336,19 +371,23 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
     final Color contrastColor = Colors.grey[800]!;
 
     for (Map metadata in skillDetail["levels"][skillLevel]["blackboard"]) {
-      int index = (skillDetail["levels"][skillLevel]["blackboard"] as List).indexOf(metadata);
+      int index = (skillDetail["levels"][skillLevel]["blackboard"] as List)
+          .indexOf(metadata);
 
       widgets.add(
         DiffChip(
           label: metadata["key"],
-          value: metadata["valueStr"] ?? (metadata["value"] as double).toStringWithPrecision(),
+          value: metadata["valueStr"] ??
+              (metadata["value"] as double).toStringWithPrecision(),
           color: textColor,
           backgroundColor: contrastColor,
           axis: skillLevel == 0
               ? AxisDirection.left
               : OperatorCalc.valueDifference(
-                  skillDetail["levels"][skillLevel]["blackboard"][index]["value"],
-                  skillDetail["levels"][skillLevel - 1]["blackboard"][index]["value"],
+                  skillDetail["levels"][skillLevel]["blackboard"][index]
+                      ["value"],
+                  skillDetail["levels"][skillLevel - 1]["blackboard"][index]
+                      ["value"],
                 ),
         ),
       );
@@ -367,24 +406,38 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
     final Object? raw = skills[skill];
     final Object? mastery = raw is Map ? raw['specializeLevelUpData'] : null;
     final int toLevel = skillLevel + 1;
+    final bool accountMode = ref.read(accountModeProvider);
+    final MaterialBaseline? baseline = ref
+        .read(operatorBaselineSourceProvider)
+        .baselineFor(widget.operator.id);
+    final String skillId =
+        raw is Map && raw['skillId'] is String ? raw['skillId'] as String : '';
+    final int accountLevel = baseline?.skillLevelOf(skillId) ?? 1;
+    final int fromLevel = (accountMode ? accountLevel : 1).clamp(1, toLevel);
 
     final MaterialBag bag = skillCost(
       allSkillLvlup: widget.operator.skillLvlMats,
       specializeLevelUpData: mastery is List ? mastery : const <dynamic>[],
-      fromLevel: 1,
+      fromLevel: fromLevel,
       toLevel: toLevel,
     );
 
     showMaterialCostSheet(
       context: context,
-      title: 'Skill ${skill + 1} · Lv 1 → $toLevel',
+      title: fromLevel == toLevel
+          ? 'Skill ${skill + 1} · ${_skillTitle(toLevel)}'
+          : 'Skill ${skill + 1} · ${_skillTitle(fromLevel)} → '
+              '${_skillTitle(toLevel)}',
       bag: bag,
+      defaultByStep: !accountMode,
+      accountMode: accountMode,
       // Todas las fases de la skill (1→2 … M2→M3), no solo hasta el nivel actual.
       steps: skillSteps(
         allSkillLvlup: widget.operator.skillLvlMats,
         specializeLevelUpData: mastery is List ? mastery : const <dynamic>[],
         fromLevel: 1,
         toLevel: kSkillMaxLevel,
+        completedThrough: accountMode ? accountLevel : 1,
       ),
     );
   }
@@ -412,13 +465,28 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                 );
               }
 
-              skill = ref.watch(operatorContextProvider.select((p) => p.selectedSkill));
-              skillLevel = ref.watch(operatorContextProvider.select((p) => p.skillLevel));
+              skill = ref.watch(
+                operatorContextProvider.select((p) => p.selectedSkill),
+              );
+              skillLevel = ref
+                  .watch(operatorContextProvider.select((p) => p.skillLevel));
+              final AccountOperatorProgress? accountProgress =
+                  ref.watch(accountOperatorProgressProvider);
+              final bool accountMode = ref.watch(accountModeProvider);
+              final int minSkillIndex = accountMode
+                  ? accountSkillLevelIndex(
+                      accountProgress,
+                      widget.operator.skills[skill],
+                    )
+                  : 0;
+              if (skillLevel < minSkillIndex) skillLevel = minSkillIndex;
               final tagsAsArknights = ref.watch(styleProvider).tagsAsArknights;
-              final showAdvancedData =
-                  ref.watch(configProvider.select((p) => p.opInfoMenuShowAdvanced));
+              final showAdvancedData = ref.watch(
+                configProvider.select((p) => p.opInfoMenuShowAdvanced),
+              );
 
-              Map selectedSkillDetailLv = snapshot.data![skill]["levels"][skillLevel];
+              Map selectedSkillDetailLv =
+                  snapshot.data![skill]["levels"][skillLevel];
               Map selectedSkillDetail = snapshot.data![skill];
               Map selectedSkill = widget.operator.skills[skill];
 
@@ -435,15 +503,22 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: List.generate(3, (index) {
-                        if (widget.operator.skills.elementAtOrNull(index) != null) {
+                        if (widget.operator.skills.elementAtOrNull(index) !=
+                            null) {
                           bool selected = skill == index;
 
                           return Container(
                             decoration: BoxDecoration(
                               color: selected
-                                  ? Theme.of(context).colorScheme.surfaceContainerHighest
-                                  : Theme.of(context).colorScheme.surfaceContainerHigh,
-                              borderRadius: const BorderRadius.vertical(top: Radius.circular(8.0)),
+                                  ? Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHigh,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(8.0),
+                              ),
                             ),
                             child: SizedBox.square(
                               dimension: 128 / 2,
@@ -472,13 +547,16 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                     decoration: BoxDecoration(
                                       border: Border.all(
                                         color: selected
-                                            ? Theme.of(context).colorScheme.inverseSurface
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .inverseSurface
                                             : Theme.of(context)
                                                 .colorScheme
                                                 .inverseSurface
                                                 .withValues(alpha: 0.7),
                                         width: 1.0,
-                                        strokeAlign: BorderSide.strokeAlignOutside,
+                                        strokeAlign:
+                                            BorderSide.strokeAlignOutside,
                                       ),
                                       borderRadius: BorderRadius.circular(4.0),
                                     ),
@@ -495,7 +573,12 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                             '${snapshot.data![index]["iconId"] ?? snapshot.data![index]["skillId"]}.png',
                                         type: CacheType.skillIcon,
                                         color: !selected
-                                            ? const Color.fromARGB(255, 134, 134, 134)
+                                            ? const Color.fromARGB(
+                                                255,
+                                                134,
+                                                134,
+                                                134,
+                                              )
                                             : null,
                                         colorBlendMode: BlendMode.modulate,
                                       ),
@@ -507,8 +590,28 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                       child: InkWell(
                                         onTap: () {
                                           if (selected) return;
-                                          ref.read(operatorContextProvider.notifier).update(
-                                                (state) => state.copyWith(selectedSkill: index),
+                                          final progress = ref.read(
+                                            accountOperatorProgressProvider,
+                                          );
+                                          final bool accountMode = ref.read(
+                                            accountModeProvider,
+                                          );
+                                          ref
+                                              .read(
+                                                operatorContextProvider
+                                                    .notifier,
+                                              )
+                                              .update(
+                                                (state) => state.copyWith(
+                                                  selectedSkill: index,
+                                                  skillLevel: accountMode
+                                                      ? accountSkillLevelIndex(
+                                                          progress,
+                                                          widget.operator
+                                                              .skills[index],
+                                                        )
+                                                      : state.skillLevel,
+                                                ),
                                               );
                                         },
                                       ),
@@ -521,7 +624,9 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                         } else {
                           return Container(
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surfaceContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainer,
                             ),
                             child: const SizedBox.square(dimension: 128 / 2),
                           );
@@ -531,7 +636,9 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                     Container(
                       padding: const EdgeInsets.all(8.0),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
                         borderRadius: BorderRadius.only(
                           bottomLeft: const Radius.circular(8.0),
                           bottomRight: const Radius.circular(8.0),
@@ -547,17 +654,21 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                             children: [
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     Text(
                                       selectedSkillDetailLv["name"],
                                       style: TextStyle(
-                                        color: Theme.of(context).colorScheme.primary,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
                                         fontWeight: FontWeight.w800,
                                       ),
                                       textScaler: TextScaler.linear(
                                         ((18.0 /
-                                                    (selectedSkillDetailLv["name"] as String)
+                                                    (selectedSkillDetailLv[
+                                                            "name"] as String)
                                                         .length
                                                         .toDouble()) -
                                                 0.2)
@@ -570,7 +681,8 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                     // layouts.
                                     Wrap(
                                       runSpacing: 4.0,
-                                      children: dataWidgets(selectedSkillDetailLv),
+                                      children:
+                                          dataWidgets(selectedSkillDetailLv),
                                     ),
                                   ],
                                 ),
@@ -579,7 +691,8 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(6.0),
                                   border: Border.all(
-                                    color: Theme.of(context).colorScheme.outline,
+                                    color:
+                                        Theme.of(context).colorScheme.outline,
                                   ),
                                 ),
                                 width: 90,
@@ -587,12 +700,20 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                 child: Column(
                                   children: [
                                     SliderSelector(
-                                      length: (selectedSkillDetail["levels"] as List).length,
+                                      length: (selectedSkillDetail["levels"]
+                                              as List)
+                                          .length,
+                                      minIndex: minSkillIndex,
                                       currentIndex: skillLevel,
-                                      onValueChanged: (level) =>
-                                          ref.read(operatorContextProvider.notifier).update(
-                                                (state) => state.copyWith(skillLevel: level),
-                                              ),
+                                      onValueChanged: (level) => ref
+                                          .read(
+                                            operatorContextProvider.notifier,
+                                          )
+                                          .update(
+                                            (state) => state.copyWith(
+                                              skillLevel: level,
+                                            ),
+                                          ),
                                       builder: (index, context) {
                                         String label = (index < 7)
                                             ? (index + 1).toString()
@@ -609,7 +730,8 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                                     ),
                                                   ],
                                                 ),
-                                                textScaler: const TextScaler.linear(2),
+                                                textScaler:
+                                                    const TextScaler.linear(2),
                                               )
                                             : Stack(
                                                 alignment: Alignment.center,
@@ -627,7 +749,10 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                                                         ),
                                                       ],
                                                     ),
-                                                    textScaler: const TextScaler.linear(1.2),
+                                                    textScaler:
+                                                        const TextScaler.linear(
+                                                      1.2,
+                                                    ),
                                                   ),
                                                 ],
                                               );
@@ -641,7 +766,9 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                           ),
                           Align(
                             alignment: Alignment.centerRight,
-                            child: MaterialCostButton(onPressed: _showSkillMaterials),
+                            child: MaterialCostButton(
+                              onPressed: _showSkillMaterials,
+                            ),
                           ),
                           const SizedBox(height: 6.0),
                           Wrap(
@@ -654,9 +781,12 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                             duration: const Duration(milliseconds: 250),
                             curve: Curves.ease,
                             child: StyledText(
-                              text: (selectedSkillDetailLv["description"] as String)
+                              text: (selectedSkillDetailLv["description"]
+                                      as String)
                                   .akRichTextParser()
-                                  .varParser(selectedSkillDetailLv["blackboard"]),
+                                  .varParser(
+                                    selectedSkillDetailLv["blackboard"],
+                                  ),
                               tags: tagsAsArknights,
                               async: true,
                             ),
@@ -667,7 +797,9 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                             child: SizedBox(
                               child: showAdvancedData
                                   ? Padding(
-                                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8.0,
+                                      ),
                                       child: Wrap(
                                         spacing: 6.0,
                                         runSpacing: 3.0,
@@ -684,7 +816,11 @@ class _OperatorSkillState extends ConsumerState<OperatorSkill> {
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
                                 if (selectedSkillDetailLv["rangeId"] != null)
-                                  Expanded(child: RangeTile.smol(selectedSkillDetailLv["rangeId"])),
+                                  Expanded(
+                                    child: RangeTile.smol(
+                                      selectedSkillDetailLv["rangeId"],
+                                    ),
+                                  ),
                                 if (selectedSkillDetailLv["rangeId"] != null &&
                                     selectedSkill["overrideTokenKey"] != null)
                                   const SizedBox(width: 4.0),

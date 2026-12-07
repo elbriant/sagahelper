@@ -1,0 +1,19 @@
+[HEADER(key="title_demo", title="Demo &amp; Title")]
+[Dialog]
+[PlayMusic(intro="$darkness01_intro", key="$darkness01_loop", volume=0.6)]
+[Background(image="bg_med", fadetime=2)]
+[Character(name="avg_npc_009",name2="char_220_grani#5",focus="1")]
+[name="Bounty Hunter"]   Hah, what a trooper...
+[Character(name="char_220_grani#5")]
+[name="Grani"]   <i>—Shh!</i> Everyone, quiet &amp; still!
+[Image(image="ac1_0")]
+[Subtitle(text="...")]
+[Decision(options="Stay;Go;Hide")]
+[unknowncommand(foo="bar")]
+[Character]
+[Background]
+[Image]
+[Dialog]
+A lone narration line.
+[multiline(name="Amiya")] Multiline text.
+[Subtitle]

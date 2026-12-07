@@ -24,8 +24,10 @@ class PlanOperatorCard extends ConsumerWidget {
   final Operator operator;
   final OperatorPlanEntry entry;
 
-  void _update(WidgetRef ref,
-      OperatorPlanEntry Function(OperatorPlanEntry entry) transform,) {
+  void _update(
+    WidgetRef ref,
+    OperatorPlanEntry Function(OperatorPlanEntry entry) transform,
+  ) {
     ref
         .read(materialPlanProvider.notifier)
         .updateOperator(entry.operatorId, transform);
@@ -61,7 +63,8 @@ class PlanOperatorCard extends ConsumerWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16.0),
         side: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),),
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14.0, 10.0, 10.0, 14.0),
@@ -91,7 +94,9 @@ class PlanOperatorCard extends ConsumerWidget {
                       Text(
                         operator.name,
                         style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 16,),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                       Text(
                         '${operator.rarity}★ · ${operator.subProfessionString}',
@@ -421,7 +426,9 @@ class _ModuleRow extends StatelessWidget {
                   icon: Text(
                     '$value',
                     style: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w700,),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
             ],

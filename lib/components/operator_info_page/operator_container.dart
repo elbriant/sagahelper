@@ -46,6 +46,17 @@ class OperatorContainer extends ConsumerStatefulWidget {
   /// cacheExtent); el scroll la corrige.
   final ImageFetchPriority priority;
 
+  /// Prefijo de la ruta de detalle cuando no se pasa [detailRouteBuilder].
+  final String detailRoutePrefix;
+
+  final String Function(String operatorId)? detailRouteBuilder;
+
+  /// Insignia opcional de estado de cuenta (owned/level).
+  final Widget? accountBadge;
+
+  /// Tag del Hero; el roster de cuenta usa un namespace distinto.
+  final Object? heroTag;
+
   const OperatorContainer({
     super.key,
     required this.index,
@@ -53,6 +64,10 @@ class OperatorContainer extends ConsumerStatefulWidget {
     this.columns = 0,
     this.scope,
     this.priority = ImageFetchPriority.visible,
+    this.detailRoutePrefix = '/operators',
+    this.detailRouteBuilder,
+    this.accountBadge,
+    this.heroTag,
   });
 
   @override
@@ -86,12 +101,16 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
     final String ghPotraitLink =
         '$kPortraitRepo/${op.id}${opIdMustHaveE2Portrait.contains(op.id) ? '_2' : '_1'}.png';
 
-    final opDisplay = ref.watch(configProvider.select((p) => p.operatorDisplayMode));
-    final searchDelegate = ref.watch(configProvider.select((p) => p.operatorSearchDelegate));
-    final showFavoriteBadge = ref.watch(configProvider.select((p) => p.showFavoriteBadge));
+    final opDisplay =
+        ref.watch(configProvider.select((p) => p.operatorDisplayMode));
+    final searchDelegate =
+        ref.watch(configProvider.select((p) => p.operatorSearchDelegate));
+    final showFavoriteBadge =
+        ref.watch(configProvider.select((p) => p.showFavoriteBadge));
     final favorites = ref.watch(favoritesProvider);
     final isFavorite = favorites.contains(op.id);
-    final showNewBadge = ref.watch(configProvider.select((p) => p.showNewOperatorBadge));
+    final showNewBadge =
+        ref.watch(configProvider.select((p) => p.showNewOperatorBadge));
     final newOperatorIds = ref.watch(newOperatorIdsProvider);
     final bool isNewOperator = showNewBadge && newOperatorIds.contains(op.id);
 
@@ -114,7 +133,8 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
         final Object? illust = skin['illustId'];
         if (illust is! String) continue;
         final Object? display = skin['displaySkin'];
-        final Object? displayGroup = display is Map ? display['skinGroupId'] : null;
+        final Object? displayGroup =
+            display is Map ? display['skinGroupId'] : null;
         if (displayGroup == 'ILLUST_2' || skin['skinGroupId'] == 'ILLUST_2') {
           e2IllustId = illust;
           break;
@@ -124,12 +144,14 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
     }
     // Mismo filename/URL que `art_page.dart` ⇒ la card comparte caché (HTTP y
     // disco) con la pestaña Art.
-    final String? e2ArtId = (e2IllustId ?? illustPatternId)?.replaceFirst('illust_', '');
+    final String? e2ArtId =
+        (e2IllustId ?? illustPatternId)?.replaceFirst('illust_', '');
 
     void openOperatorInfo(Operator currOp) async {
-      FilterTag? filter = await context.push<FilterTag>(
-        '/operators/${currOp.id}',
-      );
+      final String route =
+          widget.detailRouteBuilder?.call(currOp.id) ??
+              '${widget.detailRoutePrefix}/${currOp.id}';
+      FilterTag? filter = await context.push<FilterTag>(route);
       if (filter != null) {
         ref.read(operatorSearchProvider.notifier)
           ..clearOperatorFilters()
@@ -225,9 +247,11 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
     } else {
       // Skin por defecto: índice 0 de skinsList (igual que `art_page.dart` ⇒
       // comparte caché con la pestaña Art); respaldo `{id}_1`.
-      final Object? firstIllust = op.skinsList.isNotEmpty ? op.skinsList[0]['illustId'] : null;
+      final Object? firstIllust =
+          op.skinsList.isNotEmpty ? op.skinsList[0]['illustId'] : null;
       final String defaultArtId =
-          (firstIllust is String ? firstIllust : 'illust_${op.id}_1').replaceFirst('illust_', '');
+          (firstIllust is String ? firstIllust : 'illust_${op.id}_1')
+              .replaceFirst('illust_', '');
       mainImageUrl = '$kArtRepo/$defaultArtId.png'.githubEncode();
       imageChild = StoredCustomImage(
         key: ValueKey('${op.id}_$defaultArtId.png'),
@@ -247,13 +271,15 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
     }
 
     final tileImage = Hero(
-      tag: op.id,
+      tag: widget.heroTag ?? op.id,
       child: imageChild,
     );
 
     final styleColors = ref.watch(styleProvider).colors;
-    final String classIcon = 'assets/classes/class_${op.profession.toLowerCase()}.png';
-    final String subIcon = 'assets/subclasses/sub_${op.subProfessionId.toLowerCase()}_icon.png';
+    final String classIcon =
+        'assets/classes/class_${op.profession.toLowerCase()}.png';
+    final String subIcon =
+        'assets/subclasses/sub_${op.subProfessionId.toLowerCase()}_icon.png';
     // URL de red compartida entre tiles: se registra para repriorizarla por
     // scroll y se libera con el scope del tile.
     final String subIconUrl =
@@ -272,7 +298,10 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
         child: DecoratedBox(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color.fromARGB(0, 0, 0, 0), Color.fromARGB(165, 0, 0, 0)],
+              colors: [
+                Color.fromARGB(0, 0, 0, 0),
+                Color.fromARGB(165, 0, 0, 0),
+              ],
               stops: [0, 1],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -280,7 +309,8 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final bool fullInfo = !context.isCompact && constraints.maxWidth >= 200;
+              final bool fullInfo =
+                  !context.isCompact && constraints.maxWidth >= 200;
               const TextStyle nameStyle = TextStyle(
                 color: Colors.white,
                 fontSize: 12,
@@ -295,7 +325,11 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             for (int i = 0; i < op.rarity; i++)
-                              Icon(Icons.star_rounded, size: 13, color: rarityColors[op.rarity]),
+                              Icon(
+                                Icons.star_rounded,
+                                size: 13,
+                                color: rarityColors[op.rarity],
+                              ),
                           ],
                         ),
                         const SizedBox(width: 6),
@@ -314,7 +348,10 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
                               ),
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
                           decoration: BoxDecoration(
                             border: Border.all(
                               color: op.position == 'RANGED'
@@ -330,7 +367,10 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
                             // Ancho fijo: no escala con el sistema para no
                             // desbordar la fila.
                             textScaler: TextScaler.noScaling,
-                            style: const TextStyle(color: Colors.white, fontSize: 10),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -353,7 +393,12 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
                     );
 
               return Padding(
-                padding: EdgeInsets.fromLTRB(6, fullInfo ? 8 : 6, 6, fullInfo ? 4 : 3),
+                padding: EdgeInsets.fromLTRB(
+                  6,
+                  fullInfo ? 8 : 6,
+                  6,
+                  fullInfo ? 4 : 3,
+                ),
                 child: info,
               );
             },
@@ -434,8 +479,8 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
                   builder: (context, constraints) {
                     // Nombre visible si hay ≤4 columnas o la tile mide al
                     // menos 100 px; splash gobierna su propia barra.
-                    final bool showName =
-                        (columns > 0 && columns <= 4) || constraints.maxWidth >= 100;
+                    final bool showName = (columns > 0 && columns <= 4) ||
+                        constraints.maxWidth >= 100;
                     return Visibility(
                       visible: showName,
                       child: DecoratedBox(
@@ -453,18 +498,27 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
                         child: Align(
                           alignment: Alignment.bottomCenter,
                           child: Padding(
-                            padding: const EdgeInsets.only(bottom: 1.5, left: 4, right: 4),
-                            child: Text(
-                              op.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                shadows: [Shadow(blurRadius: 1.5)],
-                              ),
+                            padding: const EdgeInsets.only(
+                              bottom: 1.5,
+                              left: 4,
+                              right: 4,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Text(
+                                  op.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    shadows: [Shadow(blurRadius: 1.5)],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -480,6 +534,12 @@ class _OperatorContainerState extends ConsumerState<OperatorContainer> {
                 top: 4,
                 left: 4,
                 child: NewOperatorBadge(),
+              ),
+            if (widget.accountBadge != null)
+              Positioned(
+                top: isNewOperator ? 30 : 4,
+                left: 4,
+                child: widget.accountBadge!,
               ),
             if (showFavoriteBadge && isFavorite)
               Positioned(

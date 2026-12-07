@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:sagahelper/components/operator_info_page/operator_container.dart' show rarityColors;
+import 'package:sagahelper/components/operator_info_page/operator_container.dart'
+    show rarityColors;
 import 'package:sagahelper/components/stored_image.dart';
 import 'package:sagahelper/core/global_data.dart';
 import 'package:sagahelper/models/config/local_data_manager.dart';
@@ -10,7 +11,12 @@ import 'package:sagahelper/models/items/game_item.dart';
 /// Si el item no está en la tabla (o la tabla aún no se ha descargado) se
 /// muestra el id con el icono de reserva.
 class MaterialChip extends StatelessWidget {
-  const MaterialChip({super.key, required this.count, required this.itemId, this.item});
+  const MaterialChip({
+    super.key,
+    required this.count,
+    required this.itemId,
+    this.item,
+  });
 
   final int count;
 
@@ -50,7 +56,8 @@ class MaterialChip extends StatelessWidget {
                     type: CacheType.itemIcon,
                     imageUrl: itemIconUrl(iconId),
                     fit: BoxFit.contain,
-                    placeholder: const AssetImage('assets/placeholders/avatar.png'),
+                    placeholder:
+                        const AssetImage('assets/placeholders/avatar.png'),
                     placeholderColor: Colors.transparent,
                     placeholderColorBlendMode: BlendMode.modulate,
                     placeholderOnError: false,
